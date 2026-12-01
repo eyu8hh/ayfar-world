@@ -70,7 +70,7 @@
     if(!user||!supa())return;
     const token=++loadToken;
     const [s,m]=await Promise.all([
-      supa().from("ayfar_routine_status").select("*"),
+      supa().rpc("ayfar_routine_status_for_current_user"),
       supa().from("ayfar_shared_music").select("*").order("created_at",{ascending:false})
     ]);
     if(token!==loadToken)return;
@@ -133,7 +133,6 @@
     await loadAll();
     if(!channel){
       channel=supa().channel("ayfar-routine-and-music")
-        .on("postgres_changes",{event:"*",schema:"public",table:"ayfar_routine_status"},loadAll)
         .on("postgres_changes",{event:"*",schema:"public",table:"ayfar_shared_music"},loadAll)
         .subscribe();
     }
