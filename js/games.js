@@ -112,9 +112,21 @@ async function initChallenges(profileRole){
   challengeChannel=client().channel("ayfar-challenges-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_game_challenges"},()=>refreshChallenges()).subscribe();
   if(challengePoll)clearInterval(challengePoll);
   await refreshChallenges();
-  challengePoll=setInterval(refreshChallenges,4000);
+  if(!document.hidden)challengePoll=setInterval(refreshChallenges,4000);
  }catch(e){console.warn("AYFAR challenge initialization:",e);}
 }
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  if(poll){clearInterval(poll);poll=null;}
+  if(challengePoll){clearInterval(challengePoll);challengePoll=null;}
+  return;
+ }
+ if(room)watch();
+ if(uid){
+  refreshChallenges();
+  if(!challengePoll)challengePoll=setInterval(refreshChallenges,4000);
+ }
+});
 async function createChallenge(key,state){
  try{
   // Detach this tab from the current room; the server-side match remains resumable.
