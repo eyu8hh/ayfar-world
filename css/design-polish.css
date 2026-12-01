@@ -2,6 +2,29 @@
    Preserve the existing burgundy / rose / green identity.
    No framework, shadow dependency, or new runtime library. */
 :root{
+  /* Primitive palette: preserve AYFAR's existing burgundy, rose and green identity. */
+  --ayfar-primitive-burgundy-700:#70243f;
+  --ayfar-primitive-green-700:#47765c;
+  --ayfar-primitive-rose-300:#e7a0b5;
+  --ayfar-primitive-paper-50:#fffdfb;
+  --ayfar-primitive-ink-900:#4b2b3a;
+  --ayfar-primitive-muted-600:#806b75;
+  --ayfar-primitive-on-dark:#fff7fa;
+  --ayfar-primitive-on-dark-muted:#f1dfe7;
+  /* Semantic tokens: purpose, not component-specific appearance. */
+  --ayfar-semantic-primary:var(--ayfar-primitive-burgundy-700);
+  --ayfar-semantic-primary-ayoub:var(--ayfar-primitive-green-700);
+  --ayfar-semantic-accent:var(--ayfar-primitive-rose-300);
+  --ayfar-semantic-surface:var(--ayfar-primitive-paper-50);
+  --ayfar-semantic-text:var(--ayfar-primitive-ink-900);
+  --ayfar-semantic-muted:var(--ayfar-primitive-muted-600);
+  --ayfar-semantic-on-dark:var(--ayfar-primitive-on-dark);
+  --ayfar-semantic-on-dark-muted:var(--ayfar-primitive-on-dark-muted);
+  /* Component tokens: keep repeated controls and labels consistent. */
+  --ayfar-component-nav-active:var(--ayfar-semantic-primary);
+  --ayfar-component-nav-active-ayoub:var(--ayfar-semantic-primary-ayoub);
+  --ayfar-component-nav-target:48px;
+  --ayfar-component-caption-size:13px;
   --ayfar-paper:#fffaf3;
   --ayfar-paper-edge:#e8d8c8;
   --ayfar-ink:#4b2b3a;
