@@ -93,6 +93,8 @@ test("home and daily-letter microcopy stays Arabic-first and readable", () => {
  expect(copy).toContain("مساحة الاطمئنان");
  expect(css).toContain("font-size:var(--ayfar-component-caption-size,13px)!important;");
  expect(css).toContain("letter-spacing:0!important;");
+ expect(css).toContain("#home-more-page{\n  color:var(--ayfar-semantic-text,#4b2b3a)!important;");
+ expect(css).toContain("#home-more-page .more-page-note p{\n  color:var(--ayfar-semantic-text,#4b2b3a)!important;");
 });
 
 test("AYFAR visual tokens follow primitive, semantic and component layers", () => {
