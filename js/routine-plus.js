@@ -20,7 +20,7 @@
     return '<section class="routine-plus-section"><div class="routine-plus-subtitle"><b>عادات أيوب</b><small>خطواتك الصغيرة يا أيوب</small></div>'+(my.length?my.map(card).join(""):'<div class="routine-plus-empty">أضف عادة تحب الالتزام بها.</div>')+(partner.length?'<div class="routine-plus-subtitle"><b>عادات فرحتي</b><small>يمكنك تشجيعها بالتأشير عند إنجازها معاً</small></div>'+partner.map(card).join(""):'')+'</section><form id="routine-habit-form" class="routine-plus-form"><b>أضف عادة جديدة</b><input class="routine-input" name="title" maxlength="80" required placeholder="مثلاً: شرب الماء، القراءة، المشي…"><div class="routine-plus-fields"><label>رمز العادة<input class="routine-input" name="icon" maxlength="8" value="🌱"></label><label>التكرار<select class="routine-select" name="frequency"><option value="daily">يومية</option><option value="weekly">أسبوعية</option></select></label></div><label class="routine-field-label">من يرى هذه العادة؟</label><select class="routine-select" name="visibility"><option value="shared">نشاركها معاً</option><option value="private">خاصة بي</option></select><button class="routine-plus-submit" type="submit" '+(busy?'disabled':'')+'>أضف العادة ♡</button><p class="routine-plus-feedback" id="routine-plus-feedback" role="status"></p></form>';
   }
   function stopPoll(){if(poll){clearInterval(poll);poll=null;}}
-  function startPoll(){if(!poll&&!document.hidden)poll=setInterval(load,25000);}
+  function startPoll(){if(!poll&&!document.hidden&&db&&user)poll=setInterval(load,25000);}
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden)stopPoll();
     else{load();startPoll();}
