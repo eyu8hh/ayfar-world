@@ -38,11 +38,11 @@ test("mobile home sections cannot shrink and overlap their content", () => {
  expect(worker).toContain("ayfar-world-shell-v157");
  expect(worker).toContain("home-layout-stability.css?v=1");
  expect(html).toContain("css/visual-resources-refresh.css?v=1");
- expect(html).toContain("js/numeric-legibility.js?v=2");
+ expect(html).toContain("js/numeric-legibility.js?v=3");
  expect(worker).toContain("visual-resources-refresh.css?v=1");
  expect(html).toContain("css/final-mobile-clarity.css?v=3");
  expect(worker).toContain("final-mobile-clarity.css?v=3");
- expect(worker).toContain("numeric-legibility.js?v=2");
+ expect(worker).toContain("numeric-legibility.js?v=3");
  expect(css).toContain("flex-shrink:0!important");
  expect(css).toContain("#home-overview>*");
  expect(css).toContain("flex:0 0 auto!important");
@@ -73,7 +73,8 @@ test("countdown and match numbers use high-contrast text numerals", () => {
  const css=read("css/visual-readability-v152.css"),script=read("js/numeric-legibility.js"),games=read("js/games.js");
  expect(css).toContain("font-variant-emoji:text");
  expect(css).toContain("opacity:1!important");
- expect(script).toContain("if(/[٠-٩۰-۹]/.test(value))");
+ expect(script).toContain("const arabicDigits=/[٠-٩۰-۹]/");
+ expect(script).toContain("value.replace(/[٠-٩۰-۹]/g,d=>digitMap[d])");
  expect(games).toContain('class="ayfar-numeric"');
 });
 
