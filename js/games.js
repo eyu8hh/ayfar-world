@@ -121,7 +121,13 @@ document.addEventListener("visibilitychange",()=>{
   if(challengePoll){clearInterval(challengePoll);challengePoll=null;}
   return;
  }
- if(room)watch();
+ if(room){
+  const roomId=room.id;
+  watch();
+  client().rpc("ayfar_game_get",{p_game_id:roomId}).then(({data,error})=>{
+   if(!error&&data&&room?.id===roomId&&data.id===roomId&&Number(data.version)>Number(room.version)){room=data;render();}
+  }).catch(()=>{});
+ }
  if(uid){
   refreshChallenges();
   if(!challengePoll)challengePoll=setInterval(refreshChallenges,4000);
