@@ -106,3 +106,10 @@ test("AYFAR visual tokens follow primitive, semantic and component layers", () =
  expect(navigation).toContain("var(--ayfar-component-nav-active,#70243f)");
  expect(navigation).toContain("var(--ayfar-component-nav-active-ayoub,#47765c)");
 });
+
+test("every versioned local CSS and JavaScript asset has an exact PWA precache key", () => {
+ const html=read("index.html"),worker=read("service-worker.js");
+ const referenced=[...html.matchAll(/(?:src|href)="((?:css|js)\/[^"]+\.(?:css|js)(?:\?v=[^"]+)?)"/g)].map(match=>match[1]);
+ const cached=new Set([...worker.matchAll(/"(\.\/(?:css|js)\/[^"]+\.(?:css|js)(?:\?v=[^"]+)?)"/g)].map(match=>match[1].slice(2)));
+ expect(referenced.filter(asset=>!cached.has(asset))).toEqual([]);
+});
