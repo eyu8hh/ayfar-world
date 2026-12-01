@@ -52,6 +52,12 @@ body:not(.ayoub-theme) #home-overview>.hero p{
   font-size:12px!important;
   min-height:var(--ayfar-component-nav-target,48px);
 }
+#home-more-page{
+  color:var(--ayfar-semantic-text,#4b2b3a)!important;
+}
+#home-more-page .more-page-note p{
+  color:var(--ayfar-semantic-text,#4b2b3a)!important;
+}
 #home-our-world .feature small,
 #home-overview .feature small,
 #home-messages .message-feature small,
