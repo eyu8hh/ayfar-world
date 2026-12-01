@@ -141,15 +141,56 @@ async function checkDailyLetter(){
 }
 function showEnvelope(){
  if(document.getElementById("love-overlay"))return;
+ const previousFocus=document.activeElement;
  const overlay=document.createElement("div");
  overlay.id="love-overlay";
- overlay.setAttribute("role","presentation");
- overlay.innerHTML='<div class="love-card" role="dialog" aria-modal="true" aria-labelledby="daily-letter-title"><div class="love-sparkle" aria-hidden="true">✦　♡　✦</div><small>JUST FOR YOU · FROM AYOUB</small><h2 id="daily-letter-title">رسالة صغيرة تنتظركِ يا فرحتي</h2><p>هناك كلمات اختارها أيوب لتصلكِ اليوم...</p><button id="open-love-envelope" class="envelope" type="button"><span aria-hidden="true">💌</span><b>افتحي ظرفكِ</b></button><div class="love-foot">رسالة واحدة في اليوم، لأن بعض الكلمات تستحق وقتها ♡</div></div>';
+ overlay.innerHTML='<div class="love-card" role="dialog" aria-modal="true" aria-labelledby="daily-letter-title" aria-describedby="daily-letter-description"><div class="love-sparkle" aria-hidden="true">✦　♡　✦</div><small>من أيوب إلى فرحتي</small><h2 id="daily-letter-title">رسالة صغيرة تنتظركِ يا فرحتي</h2><p id="daily-letter-description">هناك كلمات اختارها أيوب لتصلكِ اليوم...</p><button id="open-love-envelope" class="envelope" type="button"><span aria-hidden="true">💌</span><b>افتحي ظرفكِ</b></button><div class="love-foot">رسالة واحدة في اليوم، لأن بعض الكلمات تستحق وقتها ♡</div></div>';
  document.body.appendChild(overlay);
  const openingCard=overlay.querySelector(".love-card");
+ openingCard?.setAttribute("tabindex","-1");
  openingCard?.classList.add("is-entering");
- requestAnimationFrame(()=>openingCard?.classList.remove("is-entering"));
  const button=$("#open-love-envelope");
+ const focusable=()=>Array.from(overlay.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(element=>!element.hidden&&element.getAttribute("aria-hidden")!=="true");
+ const restoreFocus=()=>{
+  const visiblePrevious=previousFocus?.isConnected&&!previousFocus.closest(".hidden")?previousFocus:null;
+  const target=visiblePrevious||document.querySelector("#home");
+  if(target){
+   if(target===document.querySelector("#home"))target.setAttribute("tabindex","-1");
+   target.focus({preventScroll:true});
+  }
+ };
+ const closeOverlay=()=>{
+  document.removeEventListener("keydown",handleDialogKeydown);
+  overlay.remove();
+  restoreFocus();
+ };
+ const handleDialogKeydown=event=>{
+  if(event.key==="Escape"&&overlay.dataset.opened==="true"){
+   event.preventDefault();
+   closeOverlay();
+   return;
+  }
+  if(event.key!=="Tab")return;
+  const items=focusable();
+  if(!items.length){
+   event.preventDefault();
+   openingCard?.focus();
+   return;
+  }
+  const first=items[0],last=items[items.length-1];
+  if(event.shiftKey&&(document.activeElement===first||!overlay.contains(document.activeElement))){
+   event.preventDefault();
+   last.focus();
+  }else if(!event.shiftKey&&(document.activeElement===last||!overlay.contains(document.activeElement))){
+   event.preventDefault();
+   first.focus();
+  }
+ };
+ document.addEventListener("keydown",handleDialogKeydown);
+ requestAnimationFrame(()=>{
+  openingCard?.classList.remove("is-entering");
+  button?.focus({preventScroll:true});
+ });
  button?.addEventListener("click",async()=>{
   if(button.disabled)return;
   button.disabled=true;
@@ -163,18 +204,21 @@ function showEnvelope(){
    const {data,error}=await client().rpc("open_daily_love_letter",{p_letter_id:activeLetter.letter_id});
    if(error)throw error;
    if(!data)throw new Error("يبدو أن رسالة اليوم فُتحت من قبل. حدّثي الصفحة للتحقق من الرسالة التالية.");
+   overlay.dataset.opened="true";
    card?.classList.remove("is-opening");
    card?.classList.add("is-revealing");
-   card.innerHTML='<div class="love-sparkle" aria-hidden="true">♡</div><small>FROM AYOUB 🌙</small><h2>إلى فرحتي 🌸</h2><div id="daily-letter-image-preview" class="daily-letter-image-preview" aria-live="polite"><div class="daily-letter-image-loading">نحضّر لكِ رسالة اليوم… ♡</div></div><article class="letter-paper letter-text-fallback" hidden>'+esc(activeLetter.letter_body).replace(/\n/g,"<br>")+"</article><p class=\"love-foot\">كلماتكِ اليوم لها ورقتها الخاصة، وغداً حكاية جديدة ♡</p><div class=\"letter-export-actions\"><button id=\"save-love-letter\" class=\"letter-save-button\" type=\"button\" disabled>نجهّز الصورة…</button><p id=\"letter-export-status\" class=\"letter-export-status\" role=\"status\" aria-live=\"polite\">نكتبها لكِ بخط اليد…</p></div><button id=\"close-love-letter\" class=\"primary\" type=\"button\">أكملت القراءة</button>";
+   card.innerHTML='<div class="love-sparkle" aria-hidden="true">♡</div><small>من أيوب</small><h2 id="daily-letter-title" tabindex="-1">إلى فرحتي 🌸</h2><div id="daily-letter-image-preview" class="daily-letter-image-preview" aria-live="polite"><div class="daily-letter-image-loading">نحضّر لكِ رسالة اليوم… ♡</div></div><article class="letter-paper letter-text-fallback" hidden>'+esc(activeLetter.letter_body).replace(/\n/g,"<br>")+"</article><p class=\"love-foot\">كلماتكِ اليوم لها ورقتها الخاصة، وغداً حكاية جديدة ♡</p><div class=\"letter-export-actions\"><button id=\"save-love-letter\" class=\"letter-save-button\" type=\"button\" disabled>نجهّز الصورة…</button><p id=\"letter-export-status\" class=\"letter-export-status\" role=\"status\" aria-live=\"polite\">نكتبها لكِ بخط اليد…</p></div><button id=\"close-love-letter\" class=\"primary\" type=\"button\">أكملت القراءة</button>";
+   $("#daily-letter-title")?.focus({preventScroll:true});
    renderDailyLetterImagePreview();
    $("#save-love-letter")?.addEventListener("click",event=>saveDailyLetterImage(event.currentTarget));
-   $("#close-love-letter")?.addEventListener("click",()=>overlay.remove());
+   $("#close-love-letter")?.addEventListener("click",closeOverlay);
   }catch(error){
    card?.classList.remove("is-opening");
    button.disabled=false;
    button.removeAttribute("aria-busy");
    button.querySelector("b").textContent="إعادة المحاولة";
    if(foot){foot.textContent=error?.message||"تعذر فتح الرسالة. حاولي مرة أخرى.";foot.classList.add("is-error");}
+   button.focus({preventScroll:true});
   }
  });
 }
