@@ -13,6 +13,19 @@
     const badge=$("#notification-count");if(!badge)return;
     const count=rows.filter(x=>!x.read_at).length;badge.textContent=count>99?"99+":String(count);badge.hidden=!count;
   }
+  function stopNotificationPoll(){
+    if(window.__ayfarNotificationPoll){clearInterval(window.__ayfarNotificationPoll);window.__ayfarNotificationPoll=null;}
+  }
+  function startNotificationPoll(){
+    if(!window.__ayfarNotificationPoll&&!document.hidden)window.__ayfarNotificationPoll=setInterval(refresh,30000);
+  }
+  if(!window.__ayfarNotificationVisibilityBound){
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden)stopNotificationPoll();
+      else{refresh();startNotificationPoll();}
+    });
+    window.__ayfarNotificationVisibilityBound=true;
+  }
   async function refresh(){
     if(!user||loading)return;loading=true;
     const {data,error}=await db().from("ayfar_notifications").select("*").order("created_at",{ascending:false}).limit(60);
@@ -144,6 +157,7 @@
     }
   }
   async function disableForLogout(){
+    stopNotificationPoll();
     try{
       if(!("serviceWorker" in navigator)||!("PushManager" in window)||!user)return;
       const registration=pushRegistration||await navigator.serviceWorker.ready;
@@ -202,7 +216,7 @@
       history.replaceState({},document.title,location.pathname+location.hash);
     }
     preparePushSubscription().then(syncDeviceNotificationButton).catch(()=>{});
-    if(!window.__ayfarNotificationPoll)window.__ayfarNotificationPoll=setInterval(refresh,30000);
+    startNotificationPoll();
   }
   window.AYFAR_Notifications={init,open:openCenter,refresh,enableDeviceNotifications,disableForLogout};
   document.addEventListener("DOMContentLoaded",ensureButton);
