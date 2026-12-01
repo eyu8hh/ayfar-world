@@ -224,7 +224,7 @@ button,.primary,.secondary-action{transition-property:transform,opacity!importan
   transition:opacity 220ms var(--ayfar-ease-out),transform 220ms var(--ayfar-ease-out);
 }
 .love-card.is-entering{opacity:0;transform:translateY(9px) scale(.97)}
-.love-card>small{letter-spacing:.12em;color:#94546c}
+.love-card>small{font-size:13px;letter-spacing:0;color:#94546c;font-weight:600}
 .love-card h2{font-size:clamp(21px,5vw,26px);line-height:1.5}
 .love-card p{line-height:1.9}
 .love-sparkle{margin-bottom:8px;color:#a75b78}
