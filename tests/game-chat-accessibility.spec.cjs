@@ -37,6 +37,10 @@ test("game chat opens with focus, stays non-modal, and restores focus on Escape"
     };
     window.ayfarSupabase = {
       auth: { getUser: async () => ({ data: { user: { id: "qa-ayoub" } }, error: null }) },
+      rpc(name, args) {
+        if (name === "ayfar_game_get" && args.p_game_id === game.id) return Promise.resolve({ data: game, error: null });
+        throw new Error("Unexpected RPC: " + name);
+      },
       from(table) {
         if (table === "ayfar_game_challenges") {
           const query = {

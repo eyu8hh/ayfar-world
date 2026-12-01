@@ -72,7 +72,7 @@ function renderIncomingChallenge(c){
 }
 async function launchAcceptedChallenge(c){
  if(!c?.game_id||room?.id===c.game_id)return;
- const {data,error}=await client().from("ayfar_games").select("*").eq("id",c.game_id).maybeSingle();
+ const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:c.game_id});
  if(error||!data){if(error)console.warn("AYFAR accepted challenge:",error);return;}
  if(BANK_GAME_KEYS.has(data.game_key))await ensureQuestionBank();
  if(room)cleanup();
@@ -186,7 +186,7 @@ async function loadOpenGames(){
  host.innerHTML='<div class="unfinished-loading">نبحث عن مبارياتكما المحفوظة…</div>';
  try{
   await currentUser();
-  const {data,error}=await client().from("ayfar_games").select("*").or("host_id.eq."+uid+",guest_id.eq."+uid).in("status",["playing","waiting"]).order("updated_at",{ascending:false}).limit(20);
+  const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["playing","waiting"],p_limit:20});
   if(error)throw error;
   const rows=(data||[]).filter(x=>x.state?.phase!=="finished"&&!x.state?.endedEarly);
   if(!rows.length){host.innerHTML='<div class="unfinished-empty"><span>♡</span><b>لا توجد مباريات معلّقة</b><small>كل مباراة تبدأانها ستظهر هنا إذا خرجتما قبل إكمالها.</small></div>';return;}
@@ -207,7 +207,7 @@ async function loadMatchHistory(){
  host.innerHTML='<div class="unfinished-loading">نجهّز سجل مبارياتكما…</div>';
  try{
   await currentUser();
-  const {data,error}=await client().from("ayfar_games").select("*").or("host_id.eq."+uid+",guest_id.eq."+uid).in("status",["playing","waiting","cancelled"]).order("updated_at",{ascending:false}).limit(40);
+  const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["playing","waiting","cancelled"],p_limit:40});
   if(error)throw error;
   const rows=(data||[]).filter(x=>x.state?.phase==="finished"&&!x.state?.endedEarly).slice(0,12);
   if(!rows.length){host.innerHTML='<div class="history-empty"><span>♡</span><b>لا توجد مباريات مكتملة بعد</b><small>ستظهر هنا نتائج مبارياتكما القادمة.</small></div>';return;}
@@ -224,7 +224,7 @@ async function loadMatchHistory(){
 async function resumeGame(id){
  try{
   await currentUser();
-  const {data,error}=await client().from("ayfar_games").select("*").eq("id",id).maybeSingle();
+  const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:id});
   if(error)throw error;if(!data||!["playing","waiting"].includes(data.status)||data.state?.phase==="finished")throw Error("هذه المباراة لم تعد متاحة.");
   if(BANK_GAME_KEYS.has(data.game_key))await ensureQuestionBank();
   if(room)cleanup();
@@ -238,15 +238,29 @@ async function stopSavedGame(id){
  if(!window.confirm("هل تريد إيقاف هذه المباراة نهائياً؟ لن تتمكنا من إكمالها بعد ذلك."))return;
  try{
   await currentUser();
-  const {data,error}=await client().from("ayfar_games").select("id,version").eq("id",id).maybeSingle();
+  const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:id});
   if(error)throw error;if(!data)throw Error("المباراة غير موجودة.");
   await rpc("ayfar_game_stop",{p_game_id:data.id,p_expected_version:data.version});
   if(room?.id===id)cleanup();
   toast("تم إيقاف المباراة");loadOpenGames();
  }catch(e){toast(e.message||"تعذر إيقاف المباراة");}
 }
-async function restore(){try{const id=localStorage.getItem(ROOM_KEY);if(!id)return;await currentUser();const {data,error}=await client().from("ayfar_games").select("*").eq("id",id).maybeSingle();if(error)throw error;if(!data){localStorage.removeItem(ROOM_KEY);return}if(BANK_GAME_KEYS.has(data.game_key))await ensureQuestionBank();room=data;role=canonicalRole(window.WorldStore.get().active);watch();render()}catch(e){console.warn("AYFAR game restore:",e);toast("تعذر استعادة المباراة. تحقق من الاتصال ثم حدّث الصفحة.")}}
-function watch(){if(!room)return;const roomId=room.id;if(channel)client().removeChannel(channel);channel=client().channel("ayfar-game-"+roomId).on("postgres_changes",{event:"UPDATE",schema:"public",table:"ayfar_games",filter:"id=eq."+roomId},p=>{if(room?.id===roomId&&p.new?.id===roomId&&Number(p.new.version)>Number(room.version)){if(p.new.game_key==="speed"&&p.new.state?.deadlineAt)observeServerTime(p.new,Date.now(),Date.now());room=p.new;render()}}).subscribe();if(poll)clearInterval(poll);poll=setInterval(async()=>{if(!room||room.id!==roomId)return;const startedAt=Date.now();const {data,error}=await client().from("ayfar_games").select("*").eq("id",roomId).single();const endedAt=Date.now();if(error||!data||room?.id!==roomId||data.id!==roomId)return;if(data.game_key==="speed"&&data.state?.deadlineAt)observeServerTime(data,startedAt,endedAt);if(Number(data.version)>Number(room.version)){room=data;render()}},3500)}
+async function restore(){try{const id=localStorage.getItem(ROOM_KEY);if(!id)return;await currentUser();const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:id});if(error)throw error;if(!data){localStorage.removeItem(ROOM_KEY);return}if(BANK_GAME_KEYS.has(data.game_key))await ensureQuestionBank();room=data;role=canonicalRole(window.WorldStore.get().active);watch();render()}catch(e){console.warn("AYFAR game restore:",e);toast("تعذر استعادة المباراة. تحقق من الاتصال ثم حدّث الصفحة.")}}
+function watch(){
+ if(!room)return;
+ const roomId=room.id;
+ if(channel){client().removeChannel(channel);channel=null;}
+ if(poll)clearInterval(poll);
+ poll=setInterval(async()=>{
+  if(!room||room.id!==roomId)return;
+  const startedAt=Date.now();
+  const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
+  const endedAt=Date.now();
+  if(error||!data||room?.id!==roomId||data.id!==roomId)return;
+  if(data.game_key==="speed"&&data.state?.deadlineAt)observeServerTime(data,startedAt,endedAt);
+  if(Number(data.version)>Number(room.version)){room=data;render();}
+ },3500);
+}
 function observeServerTime(row,startedAt,endedAt){const stamp=Date.parse(row?.updated_at);if(!Number.isFinite(stamp))return;const estimate=stamp-((startedAt+endedAt)/2);if(!Number.isFinite(serverClockOffsetMs)||serverClockOffsetMs===0||Math.abs(estimate-serverClockOffsetMs)<2500)serverClockOffsetMs=estimate;}
 
 async function bankAction(name,extra={}){
@@ -261,7 +275,7 @@ async function bankAction(name,extra={}){
    if(name==="ayfar_game_bank_next")speedExpiryPending=false;
    render();return true;
   }catch(error){
-   const {data}=await client().from("ayfar_games").select("*").eq("id",roomId).maybeSingle();
+   const {data}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
    if(data&&room?.id===roomId)room=data;
    if(name==="ayfar_game_bank_answer"&&data?.state?.answers?.[role]){render();return true;}
    if(name==="ayfar_game_bank_start"&&data?.state?.phase==="play"){render();return true;}
@@ -298,7 +312,7 @@ async function gameAction(action,payload={}){
    if(room?.id===roomId&&Number(updated.version)>=Number(room.version))room=updated;
    render();return true;
   }catch(error){
-   const {data}=await client().from("ayfar_games").select("*").eq("id",roomId).maybeSingle();
+   const {data}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
    if(data&&room?.id===roomId)room=data;
    if(data&&gameActionAlreadyApplied(action,data.state,base)){render();return true;}
    if(!data||Number(data.version)<=Number(base.version)||attempt===2){
@@ -315,7 +329,7 @@ function bankResultMarkup(s,nextLabel){
  return '<div class="question-card"><h3>الإجابة الصحيحة</h3><b>'+esc(result.correctAnswer||"")+'</b><p>'+esc(result.explanation||"")+'</p>'+line("ayoub")+line("farahati")+'</div><button type="button" class="primary" id="next">'+nextLabel+'</button>';
 }
 
-async function save(mutator,status){if(!room)return;const roomId=room.id;for(let attempt=0;attempt<3;attempt++){if(!room||room.id!==roomId)return;const base=room,s=normalizeParticipantKeys(JSON.parse(JSON.stringify(base.state||{})));mutator(s);try{let startedAt=Date.now();let updated=await rpc("ayfar_game_update",{p_game_id:base.id,p_expected_version:base.version,p_state:s,p_status:status||null});let endedAt=Date.now();observeServerTime(updated,startedAt,endedAt);if(base.game_key==="speed"&&s.phase==="play"&&s.deadlineAt===null){const serverStartedAt=Date.parse(updated.updated_at);const deadlineAt=(Number.isFinite(serverStartedAt)?serverStartedAt:endedAt+serverClockOffsetMs)+15000;const correctedState={...(updated.state||s),deadlineAt};startedAt=Date.now();updated=await rpc("ayfar_game_update",{p_game_id:base.id,p_expected_version:updated.version,p_state:correctedState,p_status:status||null});endedAt=Date.now();observeServerTime(updated,startedAt,endedAt);}if(room?.id===roomId&&Number(updated.version)>=Number(room.version))room=updated;render();return}catch(e){const {data}=await client().from("ayfar_games").select("*").eq("id",base.id).single();if(!data)break;if(room?.id===roomId&&Number(data.version)>=Number(room.version))room=data;if(Number(data.version)<=Number(base.version))break;}}if(room?.id===roomId){render();toast("تعذر حفظ الحركة بعد عدة محاولات. تمت مزامنة آخر حالة؛ أعد المحاولة إن لم تظهر إجابتك.")}}
+async function save(mutator,status){if(!room)return;const roomId=room.id;for(let attempt=0;attempt<3;attempt++){if(!room||room.id!==roomId)return;const base=room,s=normalizeParticipantKeys(JSON.parse(JSON.stringify(base.state||{})));mutator(s);try{let startedAt=Date.now();let updated=await rpc("ayfar_game_update",{p_game_id:base.id,p_expected_version:base.version,p_state:s,p_status:status||null});let endedAt=Date.now();observeServerTime(updated,startedAt,endedAt);if(base.game_key==="speed"&&s.phase==="play"&&s.deadlineAt===null){const serverStartedAt=Date.parse(updated.updated_at);const deadlineAt=(Number.isFinite(serverStartedAt)?serverStartedAt:endedAt+serverClockOffsetMs)+15000;const correctedState={...(updated.state||s),deadlineAt};startedAt=Date.now();updated=await rpc("ayfar_game_update",{p_game_id:base.id,p_expected_version:updated.version,p_state:correctedState,p_status:status||null});endedAt=Date.now();observeServerTime(updated,startedAt,endedAt);}if(room?.id===roomId&&Number(updated.version)>=Number(room.version))room=updated;render();return}catch(e){const {data}=await client().rpc("ayfar_game_get",{p_game_id:base.id});if(!data)break;if(room?.id===roomId&&Number(data.version)>=Number(room.version))room=data;if(Number(data.version)<=Number(base.version))break;}}if(room?.id===roomId){render();toast("تعذر حفظ الحركة بعد عدة محاولات. تمت مزامنة آخر حالة؛ أعد المحاولة إن لم تظهر إجابتك.")}}
 function shell(inner){
  const state=room?.state||fresh(room?.game_key||"who"),key=room?.game_key||"who";
  const messages=Array.isArray(state.chatMessages)?state.chatMessages:[];
