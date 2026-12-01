@@ -15,6 +15,7 @@ const sections = [
   ["plans", "home-plans"],
   ["routine", "home-routine"],
   ["pets", "home-pets"],
+  ["more", "home-more-page"],
 ];
 
 async function startBaselineServer() {
@@ -100,7 +101,7 @@ async function capture(browser, url, label) {
   }
 }
 
-test("390x844 before/after captures all seven AYFAR sections and preserves navigation/scroll", async ({ browser }) => {
+test("390x844 before/after captures all eight AYFAR sections and preserves navigation/scroll", async ({ browser }) => {
   test.skip(!existsSync(path.join(baselineRoot, "tools/serve.mjs")), "Main baseline checkout is available in CI only.");
   mkdirSync(outputDir, { recursive: true });
   const { server, url: beforeUrl } = await startBaselineServer();
