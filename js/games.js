@@ -81,7 +81,7 @@ async function launchAcceptedChallenge(c){
  outgoingChallenge=null;renderIncomingChallenge(null);watch();render();toast("تم قبول التحدي! لنبدأ اللعب ❤️");
 }
 async function refreshChallenges(){
- if(!uid)return;
+ if(!uid||document.hidden)return;
  const {data,error}=await client().from("ayfar_game_challenges").select("*").or("from_user.eq."+uid+",to_user.eq."+uid).order("created_at",{ascending:false}).limit(20);
  if(error){console.warn("AYFAR challenge sync:",error);return;}
  const rows=data||[];
