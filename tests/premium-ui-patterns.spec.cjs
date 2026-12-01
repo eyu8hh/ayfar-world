@@ -84,3 +84,13 @@ test("primary navigation uses restrained brand color and platform-friendly touch
  expect(navigation).not.toContain("linear-gradient(140deg,#70243f,#8f4964)");
  expect(mobile).toContain(".home-section-nav button{\n  font-size:12px!important;\n  min-height:48px;");
 });
+
+test("home and daily-letter microcopy stays Arabic-first and readable", () => {
+ const html=read("index.html"),app=read("js/app.js"),letters=read("js/love-letters.js"),css=read("css/ux-visual-fixes.css");
+ const copy=html+app+letters;
+ for(const label of ["OUR FIRST WORDS","DAILY RATING","PRIVATE MESSAGES","OUR STAR PROMISE","AYOUB’S STAR BALANCE","LETTERS FROM AYOUB","A LETTER FOR FARAHATI"]) expect(copy).not.toContain(label);
+ expect(copy).toContain("بداية حكايتنا");
+ expect(copy).toContain("مساحة الاطمئنان");
+ expect(css).toContain("font-size:13px!important;");
+ expect(css).toContain("letter-spacing:0!important;");
+});
