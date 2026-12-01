@@ -264,7 +264,7 @@ test("Web Push lifecycle is wired from service-worker registration through authe
   const html = read("index.html");
   expect(app).toContain('navigator.serviceWorker.register("./service-worker.js")');
   expect(app).toContain("window.AYFAR_Notifications.init(p)");
-  expect(html).toContain('src="js/notifications.js?v=2"');
+  expect(html).toContain('src="js/notifications.js?v=3"');
   expect(notifications).toContain('pushRegistration=await navigator.serviceWorker.ready');
   expect(notifications).toContain('db().functions.invoke("ayfar-push",{body:{action:"public-key"}})');
   expect(notifications).toContain('pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(pushPublicKey)})');
@@ -448,7 +448,7 @@ test("non-bank couple games submit answers and calculate scores only on the serv
 
 test("PWA cache precaches the latest mobile visual layer", async () => {
   const worker = read("service-worker.js");
-  expect(worker).toContain('const CACHE="ayfar-world-shell-v155"');
+  expect(worker).toContain('const CACHE="ayfar-world-shell-v156"');
   expect(worker).toContain('"./css/ux-visual-fixes.css?v=6');
   expect(worker).toContain('"./css/design-polish.css?v=9"');
   expect(worker).toContain('"./css/premium-ui-patterns.css?v=3"');
