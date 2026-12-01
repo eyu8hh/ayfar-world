@@ -413,7 +413,7 @@ test("mobile home visual corrections restore heading contrast and spacing", asyn
   const fixes = html.indexOf('css/ux-visual-fixes.css?v=2');
   expect(fixes).toBeGreaterThan(noShadows);
   const css = read("css/ux-visual-fixes.css");
-  expect(css).toContain("color:#69243e!important");
+  expect(css).toContain("color:#fff7fa!important");
   expect(css).toContain("max-width:100%!important");
   expect(css).toContain("unicode-bidi:plaintext");
   expect(css).toContain("scroll-margin-top:142px!important");
