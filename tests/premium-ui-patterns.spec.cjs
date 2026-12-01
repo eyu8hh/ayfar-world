@@ -79,10 +79,10 @@ test("countdown and match numbers use high-contrast text numerals", () => {
 
 test("primary navigation uses restrained brand color and platform-friendly touch targets", () => {
  const navigation=read("css/premium-ui-patterns.css"),mobile=read("css/ux-visual-fixes.css");
- expect(navigation).toContain(".home-section-nav button.active{background:#70243f");
- expect(navigation).toContain("body.ayoub-theme .home-section-nav button.active{background:#47765c}");
+ expect(navigation).toContain(".home-section-nav button.active{background:var(--ayfar-component-nav-active,#70243f)");
+ expect(navigation).toContain("body.ayoub-theme .home-section-nav button.active{background:var(--ayfar-component-nav-active-ayoub,#47765c)}");
  expect(navigation).not.toContain("linear-gradient(140deg,#70243f,#8f4964)");
- expect(mobile).toContain(".home-section-nav button{\n  font-size:12px!important;\n  min-height:48px;");
+ expect(mobile).toContain(".home-section-nav button{\n  font-size:12px!important;\n  min-height:var(--ayfar-component-nav-target,48px);");
 });
 
 test("home and daily-letter microcopy stays Arabic-first and readable", () => {
@@ -91,6 +91,16 @@ test("home and daily-letter microcopy stays Arabic-first and readable", () => {
  for(const label of ["OUR FIRST WORDS","DAILY RATING","PRIVATE MESSAGES","OUR STAR PROMISE","AYOUB’S STAR BALANCE","LETTERS FROM AYOUB","A LETTER FOR FARAHATI","AYFAR WORLD · MORE"]) expect(copy).not.toContain(label);
  expect(copy).toContain("بداية حكايتنا");
  expect(copy).toContain("مساحة الاطمئنان");
- expect(css).toContain("font-size:13px!important;");
+ expect(css).toContain("font-size:var(--ayfar-component-caption-size,13px)!important;");
  expect(css).toContain("letter-spacing:0!important;");
+});
+
+test("AYFAR visual tokens follow primitive, semantic and component layers", () => {
+ const tokens=read("css/design-polish.css"),navigation=read("css/premium-ui-patterns.css");
+ expect(tokens).toContain("--ayfar-primitive-burgundy-700:#70243f");
+ expect(tokens).toContain("--ayfar-primitive-green-700:#47765c");
+ expect(tokens).toContain("--ayfar-semantic-primary:var(--ayfar-primitive-burgundy-700)");
+ expect(tokens).toContain("--ayfar-component-nav-target:48px");
+ expect(navigation).toContain("var(--ayfar-component-nav-active,#70243f)");
+ expect(navigation).toContain("var(--ayfar-component-nav-active-ayoub,#47765c)");
 });
