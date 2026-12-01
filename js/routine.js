@@ -70,7 +70,7 @@
     if(!user||!supa())return;
     const token=++loadToken;
     const [s,m]=await Promise.all([
-      supa().from("ayfar_routine_status").select("*"),
+      supa().rpc("ayfar_routine_status_for_current_user"),
       supa().from("ayfar_shared_music").select("*").order("created_at",{ascending:false})
     ]);
     if(token!==loadToken)return;
@@ -87,19 +87,34 @@
   async function saveStatus(){
     if(busy||!user)return;
     const customActivity=$("#routine-custom-activity")?.value.trim()||"",activity=customActivity?["custom","✍️",customActivity]:activityById(draftActivity),duration=Number($("#routine-duration")?.value||0),visibility=$("#routine-visibility")?.value||"shared";
-    const now=new Date(),expires=duration?new Date(now.getTime()+duration*60000).toISOString():null;
-    const payload={user_id:user.id,role,activity_key:activity[0],activity_label:activity[2],category:activeMode,mood:draftMood,note:$("#routine-note")?.value.trim()||"",visibility,share_mood:!!$("#routine-share-mood")?.checked,duration_minutes:duration,started_at:now.toISOString(),expires_at:expires};
     busy=true;render();const feedback=$("#routine-feedback");if(feedback)feedback.textContent="جارٍ حفظ حالتك…";
-    const {error}=await supa().from("ayfar_routine_status").upsert(payload,{onConflict:"user_id"});
+    const {error}=await supa().rpc("ayfar_save_routine_status",{
+      p_activity_key:activity[0],
+      p_activity_label:activity[2],
+      p_category:activeMode,
+      p_mood:draftMood,
+      p_note:$("#routine-note")?.value.trim()||"",
+      p_visibility:visibility,
+      p_share_mood:!!$("#routine-share-mood")?.checked,
+      p_duration_minutes:duration
+    });
     busy=false;
     if(error){render();const f=$("#routine-feedback");if(f)f.textContent="تعذر الحفظ: "+error.message;return;}
     await loadAll();
   }
   async function finishStatus(){
     if(busy||!user)return;
-    const now=new Date().toISOString();
     busy=true;
-    const {error}=await supa().from("ayfar_routine_status").upsert({user_id:user.id,role,activity_key:"available",activity_label:"متاح / متاحة الآن",category:"social",mood:draftMood,note:"",visibility:"shared",share_mood:true,duration_minutes:0,started_at:now,expires_at:null},{onConflict:"user_id"});
+    const {error}=await supa().rpc("ayfar_save_routine_status",{
+      p_activity_key:"available",
+      p_activity_label:"متاح / متاحة الآن",
+      p_category:"social",
+      p_mood:draftMood,
+      p_note:"",
+      p_visibility:"shared",
+      p_share_mood:true,
+      p_duration_minutes:0
+    });
     busy=false;
     if(error){const f=$("#routine-feedback");if(f)f.textContent="تعذر تحديث الحالة: "+error.message;return;}
     await loadAll();
@@ -133,7 +148,6 @@
     await loadAll();
     if(!channel){
       channel=supa().channel("ayfar-routine-and-music")
-        .on("postgres_changes",{event:"*",schema:"public",table:"ayfar_routine_status"},loadAll)
         .on("postgres_changes",{event:"*",schema:"public",table:"ayfar_shared_music"},loadAll)
         .subscribe();
     }
