@@ -15,15 +15,16 @@ test("network polling pauses in hidden tabs and refreshes when visible", () => {
   expect(games).toContain("if(document.hidden||!room||room.id!==roomId)return;");
   expect(games).toContain('client().rpc("ayfar_game_get",{p_game_id:roomId})');
 
-  expect(pets).toContain("function startPoll(){if(poll||document.hidden)return;");
+  expect(pets).toContain("function startPoll(){if(!poll&&!document.hidden&&db&&user)");
   expect(pets).toContain("if(!db||!user||document.hidden)return;");
   expect(pets).toContain('document.addEventListener("visibilitychange"');
 
-  expect(routine).toContain("function startPoll(){if(!poll&&!document.hidden)poll=setInterval(load,25000);");
+  expect(routine).toContain("function startPoll(){if(!poll&&!document.hidden&&db&&user)poll=setInterval(load,25000);");
   expect(routine).toContain("if(!db||!user||document.hidden)return;");
   expect(routine).toContain('document.addEventListener("visibilitychange"');
 
   expect(notifications).toContain("function stopNotificationPoll()");
   expect(notifications).toContain("function startNotificationPoll()");
+  expect(notifications).toContain("if(user&&!window.__ayfarNotificationPoll&&!document.hidden)");
   expect(notifications).toContain("window.__ayfarNotificationVisibilityBound=true");
 });
