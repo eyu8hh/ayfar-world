@@ -12,15 +12,15 @@ test("routine-plus uses local calendar dates instead of UTC date slicing", async
 });
 
 test("Morocco midnight and Monday boundaries resolve to the local calendar day", async () => {
-  const script = `
-    const assert = require("node:assert/strict");
-    const localDateKey = date => \`\${date.getFullYear()}-\${String(date.getMonth()+1).padStart(2,"0")}-\${String(date.getDate()).padStart(2,"0")}\`;
-    const weekStartDate = date => { const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate()); monday.setDate(monday.getDate()-((monday.getDay()+6)%7)); return monday; };
-    assert.equal(localDateKey(new Date("2026-11-30T23:15:00Z")), "2026-12-01");
-    assert.equal(localDateKey(weekStartDate(new Date("2026-11-30T23:15:00Z"))), "2026-11-30");
-    assert.equal(localDateKey(new Date("2026-12-06T23:30:00Z")), "2026-12-07");
-    assert.equal(localDateKey(weekStartDate(new Date("2026-12-06T23:30:00Z"))), "2026-12-07");
-  `;
+  const script = [
+    'const assert = require("node:assert/strict");',
+    'const localDateKey = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");',
+    'const weekStartDate = date => { const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate()); monday.setDate(monday.getDate()-((monday.getDay()+6)%7)); return monday; };',
+    'assert.equal(localDateKey(new Date("2026-11-30T23:15:00Z")), "2026-12-01");',
+    'assert.equal(localDateKey(weekStartDate(new Date("2026-11-30T23:15:00Z"))), "2026-11-30");',
+    'assert.equal(localDateKey(new Date("2026-12-06T23:30:00Z")), "2026-12-07");',
+    'assert.equal(localDateKey(weekStartDate(new Date("2026-12-06T23:30:00Z"))), "2026-12-07");'
+  ].join("\\n");
   const result = spawnSync(process.execPath, ["-e", script], {
     encoding: "utf8",
     env: { ...process.env, TZ: "Africa/Casablanca" }
