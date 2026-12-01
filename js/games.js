@@ -81,7 +81,7 @@ async function launchAcceptedChallenge(c){
  outgoingChallenge=null;renderIncomingChallenge(null);watch();render();toast("تم قبول التحدي! لنبدأ اللعب ❤️");
 }
 async function refreshChallenges(){
- if(!uid)return;
+ if(!uid||document.hidden)return;
  const {data,error}=await client().from("ayfar_game_challenges").select("*").or("from_user.eq."+uid+",to_user.eq."+uid).order("created_at",{ascending:false}).limit(20);
  if(error){console.warn("AYFAR challenge sync:",error);return;}
  const rows=data||[];
@@ -112,9 +112,27 @@ async function initChallenges(profileRole){
   challengeChannel=client().channel("ayfar-challenges-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_game_challenges"},()=>refreshChallenges()).subscribe();
   if(challengePoll)clearInterval(challengePoll);
   await refreshChallenges();
-  challengePoll=setInterval(refreshChallenges,4000);
+  if(!document.hidden)challengePoll=setInterval(refreshChallenges,4000);
  }catch(e){console.warn("AYFAR challenge initialization:",e);}
 }
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  if(poll){clearInterval(poll);poll=null;}
+  if(challengePoll){clearInterval(challengePoll);challengePoll=null;}
+  return;
+ }
+ if(room){
+  const roomId=room.id;
+  watch();
+  client().rpc("ayfar_game_get",{p_game_id:roomId}).then(({data,error})=>{
+   if(!error&&data&&room?.id===roomId&&data.id===roomId&&Number(data.version)>Number(room.version)){room=data;render();}
+  }).catch(()=>{});
+ }
+ if(uid){
+  refreshChallenges();
+  if(!challengePoll)challengePoll=setInterval(refreshChallenges,4000);
+ }
+});
 async function createChallenge(key,state){
  try{
   // Detach this tab from the current room; the server-side match remains resumable.
@@ -251,8 +269,10 @@ function watch(){
  const roomId=room.id;
  if(channel){client().removeChannel(channel);channel=null;}
  if(poll)clearInterval(poll);
+ poll=null;
+ if(document.hidden)return;
  poll=setInterval(async()=>{
-  if(!room||room.id!==roomId)return;
+  if(document.hidden||!room||room.id!==roomId)return;
   const startedAt=Date.now();
   const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
   const endedAt=Date.now();

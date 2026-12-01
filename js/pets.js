@@ -15,8 +15,14 @@
   const own=pets.find(p=>p.owner_id===user.id),partner=pets.find(p=>p.owner_id!==user.id);
   el.innerHTML='<div class="pets-world"><div class="pets-intro"><small>OUR LITTLE COMPANIONS</small><h3>عالم أفاتارنا ♡</h3><p>اسحب يميناً ويساراً للتنقل بين شخصيتيكما. أنت تعتني بأفاتار فرحتي، وهي تعتني بأفاتارك.</p><div class="pets-heartline">🌙　♡　🌸</div></div><div class="pets-carousel" id="pets-carousel">'+(own?'<div class="pet-slide">'+petCard(own)+'</div>':'<div class="pet-slide"><div class="pet-empty">ننشئ شخصيتك الصغيرة…</div></div>')+(partner?'<div class="pet-slide">'+petCard(partner)+'</div>':'<div class="pet-slide"><div class="pet-empty">بانتظار إنشاء شخصية الطرف الآخر. ادخلوا بحسابيهما مرة واحدة.</div></div>')+'</div><div class="pet-carousel-hint"><span>اسحب للتبديل</span><span>أيوب　♡　فرحتي</span></div><div class="pet-rules">كل فعل عناية يمنح الشخصية خبرة. تنخفض احتياجاتها تدريجياً مع مرور الوقت، ويمكن للطرف الآخر إطعامها واللعب معها ومساعدتها على الراحة. هناك مهلة قصيرة قبل تكرار الفعل نفسه حتى تبقى العناية ذات معنى.</div></div>';
  }
+ function stopPoll(){if(poll){clearInterval(poll);poll=null;}}
+ function startPoll(){if(!poll&&!document.hidden&&db&&user)poll=setInterval(load,20000);}
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)stopPoll();
+  else{load();startPoll();}
+ });
  async function load(){
-  if(!db||!user)return;
+  if(!db||!user||document.hidden)return;
   const [p,l]=await Promise.all([db.from("ayfar_pets").select("*"),db.from("ayfar_pet_care_log").select("*").order("created_at",{ascending:false}).limit(30)]);
   if(p.error||l.error){const el=root();if(el)el.innerHTML='<div class="pet-empty">تعذر تحميل عالم أفاتارنا. تأكد من تشغيل ترحيل العناية أولاً.<br>'+esc((p.error||l.error).message)+'</div>';return}
   pets=p.data||[];logs=l.data||[];render();
@@ -28,7 +34,7 @@
   if(!own){const {error}=await db.from("ayfar_pets").upsert({owner_id:user.id,pet_name:role==="ayoub"?"رفيق أيوب":"رفيقة فرحتي",species:role==="ayoub"?"cat":"bunny"},{onConflict:"owner_id",ignoreDuplicates:true});if(error){const el=root();if(el)el.innerHTML='<div class="pet-empty">تعذر إنشاء الشخصية: '+esc(error.message)+'</div>';return}}
   await load();
   if(!channel)channel=db.channel("ayfar-pets-care").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_pets"},load).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_pet_care_log"},load).subscribe();
-  if(poll)clearInterval(poll);poll=setInterval(load,20000);
+  startPoll();
  }
  async function care(owner,action){
   if(busy)return;busy=true;render();

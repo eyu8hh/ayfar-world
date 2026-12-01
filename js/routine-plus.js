@@ -19,8 +19,14 @@
     const card=h=>{const done=checks.some(c=>c.habit_id===h.id&&c.check_date===dateKey(h));return '<article class="routine-habit-card '+(done?'done':'')+'"><button type="button" class="routine-habit-check" data-check-habit="'+h.id+'" data-checked="'+(done?'1':'0')+'">'+(done?'✓':esc(h.icon))+'</button><div><b>'+esc(h.title)+'</b><small>'+(h.frequency==="weekly"?"عادة أسبوعية":"عادة يومية")+' · '+(done?'أُنجزت اليوم':'بانتظار خطوة صغيرة')+'</small></div>'+(h.user_id===user.id?'<button type="button" class="routine-habit-delete" data-delete-habit="'+h.id+'">×</button>':'<span class="routine-shared-tag">لكما</span>')+'</article>'};
     return '<section class="routine-plus-section"><div class="routine-plus-subtitle"><b>عادات أيوب</b><small>خطواتك الصغيرة يا أيوب</small></div>'+(my.length?my.map(card).join(""):'<div class="routine-plus-empty">أضف عادة تحب الالتزام بها.</div>')+(partner.length?'<div class="routine-plus-subtitle"><b>عادات فرحتي</b><small>يمكنك تشجيعها بالتأشير عند إنجازها معاً</small></div>'+partner.map(card).join(""):'')+'</section><form id="routine-habit-form" class="routine-plus-form"><b>أضف عادة جديدة</b><input class="routine-input" name="title" maxlength="80" required placeholder="مثلاً: شرب الماء، القراءة، المشي…"><div class="routine-plus-fields"><label>رمز العادة<input class="routine-input" name="icon" maxlength="8" value="🌱"></label><label>التكرار<select class="routine-select" name="frequency"><option value="daily">يومية</option><option value="weekly">أسبوعية</option></select></label></div><label class="routine-field-label">من يرى هذه العادة؟</label><select class="routine-select" name="visibility"><option value="shared">نشاركها معاً</option><option value="private">خاصة بي</option></select><button class="routine-plus-submit" type="submit" '+(busy?'disabled':'')+'>أضف العادة ♡</button><p class="routine-plus-feedback" id="routine-plus-feedback" role="status"></p></form>';
   }
+  function stopPoll(){if(poll){clearInterval(poll);poll=null;}}
+  function startPoll(){if(!poll&&!document.hidden&&db&&user)poll=setInterval(load,25000);}
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)stopPoll();
+    else{load();startPoll();}
+  });
   async function load(){
-    if(!db||!user)return;
+    if(!db||!user||document.hidden)return;
     const now=new Date(),today=localDateKey(now),weekStart=localDateKey(weekStartDate(now));const [s,h,c]=await Promise.all([db.from("ayfar_routine_schedule").select("*").order("start_time"),db.from("ayfar_habits").select("*").order("created_at"),db.from("ayfar_habit_checkins").select("*").in("check_date",[today,weekStart])]);
     if(s.error||h.error||c.error){const el=root();if(el)el.innerHTML='<div class="routine-plus-empty">تعذر تحميل الجدول والعادات: '+esc((s.error||h.error||c.error).message)+'</div>';return}
     schedules=s.data||[];habits=h.data||[];checks=c.data||[];render();
@@ -49,7 +55,7 @@
     const {data:p}=await db.from("profiles").select("role").eq("id",user.id).single();role=String(p?.role||"ayoub").toLowerCase();
     await load();
     if(!channel)channel=db.channel("ayfar-routine-plus").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_routine_schedule"},load).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_habits"},load).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_habit_checkins"},load).subscribe();
-    if(poll)clearInterval(poll);poll=setInterval(load,25000);
+    startPoll();
   }
   const el=root();if(el){
     el.addEventListener("click",async e=>{
