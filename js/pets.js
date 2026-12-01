@@ -16,7 +16,7 @@
   el.innerHTML='<div class="pets-world"><div class="pets-intro"><small>OUR LITTLE COMPANIONS</small><h3>عالم أفاتارنا ♡</h3><p>اسحب يميناً ويساراً للتنقل بين شخصيتيكما. أنت تعتني بأفاتار فرحتي، وهي تعتني بأفاتارك.</p><div class="pets-heartline">🌙　♡　🌸</div></div><div class="pets-carousel" id="pets-carousel">'+(own?'<div class="pet-slide">'+petCard(own)+'</div>':'<div class="pet-slide"><div class="pet-empty">ننشئ شخصيتك الصغيرة…</div></div>')+(partner?'<div class="pet-slide">'+petCard(partner)+'</div>':'<div class="pet-slide"><div class="pet-empty">بانتظار إنشاء شخصية الطرف الآخر. ادخلوا بحسابيهما مرة واحدة.</div></div>')+'</div><div class="pet-carousel-hint"><span>اسحب للتبديل</span><span>أيوب　♡　فرحتي</span></div><div class="pet-rules">كل فعل عناية يمنح الشخصية خبرة. تنخفض احتياجاتها تدريجياً مع مرور الوقت، ويمكن للطرف الآخر إطعامها واللعب معها ومساعدتها على الراحة. هناك مهلة قصيرة قبل تكرار الفعل نفسه حتى تبقى العناية ذات معنى.</div></div>';
  }
  function stopPoll(){if(poll){clearInterval(poll);poll=null;}}
- function startPoll(){if(!poll&&!document.hidden)poll=setInterval(load,20000);}
+ function startPoll(){if(!poll&&!document.hidden&&db&&user)poll=setInterval(load,20000);}
  document.addEventListener("visibilitychange",()=>{
   if(document.hidden)stopPoll();
   else{load();startPoll();}
