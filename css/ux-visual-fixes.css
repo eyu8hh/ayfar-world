@@ -52,6 +52,14 @@ body:not(.ayoub-theme) #home-overview>.hero p{
   font-size:12px!important;
   min-height:48px;
 }
+#home-our-world .feature small,
+#home-overview .feature small,
+#home-messages .message-feature small,
+#pagebody .eyebrow{
+  font-size:13px!important;
+  letter-spacing:0!important;
+  line-height:1.55!important;
+}
 #home-games .games>button small{font-size:11px!important}
 #home-games .games>button em{font-size:11px!important}
 .home-section-anchor{scroll-margin-top:96px}
