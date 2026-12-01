@@ -13,6 +13,7 @@ test("network polling pauses in hidden tabs and refreshes when visible", () => {
   expect(games).toContain('document.addEventListener("visibilitychange"');
   expect(games).toContain("if(document.hidden)return;");
   expect(games).toContain("if(document.hidden||!room||room.id!==roomId)return;");
+  expect(games).toContain("if(!uid||document.hidden)return;");
   expect(games).toContain('client().rpc("ayfar_game_get",{p_game_id:roomId})');
 
   expect(pets).toContain("function startPoll(){if(!poll&&!document.hidden&&db&&user)");
