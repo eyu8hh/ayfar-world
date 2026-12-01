@@ -6,6 +6,7 @@ const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8")
 
 test("initial page defers scripts and does not block on remote font or icon CSS", () => {
   const html = read("index.html");
+  const appCss = read("css/app.css");
   const scripts = [...html.matchAll(/<script[^>]*src="[^"]+"[^>]*>/g)].map(match => match[0]);
   const sources = scripts.map(tag => tag.match(/src="([^"]+)"/)?.[1] || "");
 
@@ -13,6 +14,8 @@ test("initial page defers scripts and does not block on remote font or icon CSS"
   expect(scripts.every(tag => tag.includes("defer"))).toBe(true);
   expect(sources.indexOf("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2")).toBeLessThan(sources.indexOf("js/supabase-config.js"));
   expect(sources.indexOf("js/supabase-client.js")).toBeLessThan(sources.indexOf("js/app.js?v=54"));
+  expect(html).toContain("&family=Tajawal:wght@400;500;700;800&display=swap");
+  expect(appCss).not.toContain("@import url('https://fonts.googleapis.com");
   expect(html).toContain('<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?');
   expect(html).toContain('<link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/bootstrap-icons');
   expect(html).toContain('<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?');
