@@ -20,7 +20,7 @@ test("Morocco midnight and Monday boundaries resolve to the local calendar day",
     'assert.equal(localDateKey(weekStartDate(new Date("2026-11-30T23:15:00Z"))), "2026-11-30");',
     'assert.equal(localDateKey(new Date("2026-12-06T23:30:00Z")), "2026-12-07");',
     'assert.equal(localDateKey(weekStartDate(new Date("2026-12-06T23:30:00Z"))), "2026-12-07");'
-  ].join("\\n");
+  ].join("\n");
   const result = spawnSync(process.execPath, ["-e", script], {
     encoding: "utf8",
     env: { ...process.env, TZ: "Africa/Casablanca" }
