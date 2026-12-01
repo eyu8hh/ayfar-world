@@ -152,7 +152,7 @@ function showEnvelope(){
  const button=$("#open-love-envelope");
  const focusable=()=>Array.from(overlay.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(element=>!element.hidden&&element.getAttribute("aria-hidden")!=="true");
  const restoreFocus=()=>{
-  const visiblePrevious=previousFocus?.isConnected&&!previousFocus.closest(".hidden")?previousFocus:null;
+  const visiblePrevious=previousFocus&&previousFocus!==document.body&&previousFocus.isConnected&&!previousFocus.closest(".hidden")?previousFocus:null;
   const target=visiblePrevious||document.querySelector("#home");
   if(target){
    if(target===document.querySelector("#home"))target.setAttribute("tabindex","-1");
@@ -208,6 +208,7 @@ function showEnvelope(){
    card?.classList.remove("is-opening");
    card?.classList.add("is-revealing");
    card.innerHTML='<div class="love-sparkle" aria-hidden="true">♡</div><small>من أيوب</small><h2 id="daily-letter-title" tabindex="-1">إلى فرحتي 🌸</h2><div id="daily-letter-image-preview" class="daily-letter-image-preview" aria-live="polite"><div class="daily-letter-image-loading">نحضّر لكِ رسالة اليوم… ♡</div></div><article class="letter-paper letter-text-fallback" hidden>'+esc(activeLetter.letter_body).replace(/\n/g,"<br>")+"</article><p class=\"love-foot\">كلماتكِ اليوم لها ورقتها الخاصة، وغداً حكاية جديدة ♡</p><div class=\"letter-export-actions\"><button id=\"save-love-letter\" class=\"letter-save-button\" type=\"button\" disabled>نجهّز الصورة…</button><p id=\"letter-export-status\" class=\"letter-export-status\" role=\"status\" aria-live=\"polite\">نكتبها لكِ بخط اليد…</p></div><button id=\"close-love-letter\" class=\"primary\" type=\"button\">أكملت القراءة</button>";
+   card?.setAttribute("aria-describedby","letter-export-status");
    $("#daily-letter-title")?.focus({preventScroll:true});
    renderDailyLetterImagePreview();
    $("#save-love-letter")?.addEventListener("click",event=>saveDailyLetterImage(event.currentTarget));
