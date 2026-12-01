@@ -5,8 +5,9 @@
 .home-section-nav button span{font-size:11px}
 .home-section-nav [data-lucide]{width:19px;height:19px;transition:transform var(--ayfar-motion-base) var(--ayfar-ease),color var(--ayfar-motion-base) ease}
 .home-section-nav button.active [data-lucide]{transform:translateY(-1px);stroke-width:2.15}
-.home-section-nav button.active{background:linear-gradient(140deg,#70243f,#8f4964);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(112,36,63,.16)}
-body.ayoub-theme .home-section-nav button.active{background:linear-gradient(140deg,#8a405d,#47765c)}
+.home-section-nav button.active{background:#70243f;color:#fff;border-color:transparent;box-shadow:none}
+body.ayoub-theme .home-section-nav button.active{background:#47765c}
+.home-section-nav button.active [data-lucide]{transform:none;stroke-width:1.8}
 .home-more-toggle{border:1px solid var(--line);border-radius:15px;background:var(--surface,#fff);color:var(--muted)}
 .home-more-menu{display:flex;flex:0 0 auto;gap:8px;flex-wrap:wrap;padding:8px 2px 10px;animation:ayfarMenuIn .18s var(--ayfar-ease)}
 .home-more-menu[hidden]{display:none}
