@@ -269,8 +269,10 @@ function watch(){
  const roomId=room.id;
  if(channel){client().removeChannel(channel);channel=null;}
  if(poll)clearInterval(poll);
+ poll=null;
+ if(document.hidden)return;
  poll=setInterval(async()=>{
-  if(!room||room.id!==roomId)return;
+  if(document.hidden||!room||room.id!==roomId)return;
   const startedAt=Date.now();
   const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
   const endedAt=Date.now();
