@@ -76,3 +76,11 @@ test("countdown and match numbers use high-contrast text numerals", () => {
  expect(script).toContain("if(/[٠-٩۰-۹]/.test(value))");
  expect(games).toContain('class="ayfar-numeric"');
 });
+
+test("primary navigation uses restrained brand color and platform-friendly touch targets", () => {
+ const navigation=read("css/premium-ui-patterns.css"),mobile=read("css/ux-visual-fixes.css");
+ expect(navigation).toContain(".home-section-nav button.active{background:#70243f");
+ expect(navigation).toContain("body.ayoub-theme .home-section-nav button.active{background:#47765c}");
+ expect(navigation).not.toContain("linear-gradient(140deg,#70243f,#8f4964)");
+ expect(mobile).toContain(".home-section-nav button{\n  font-size:12px!important;\n  min-height:48px;");
+});
