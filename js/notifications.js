@@ -17,7 +17,7 @@
     if(window.__ayfarNotificationPoll){clearInterval(window.__ayfarNotificationPoll);window.__ayfarNotificationPoll=null;}
   }
   function startNotificationPoll(){
-    if(!window.__ayfarNotificationPoll&&!document.hidden)window.__ayfarNotificationPoll=setInterval(refresh,30000);
+    if(user&&!window.__ayfarNotificationPoll&&!document.hidden)window.__ayfarNotificationPoll=setInterval(refresh,30000);
   }
   if(!window.__ayfarNotificationVisibilityBound){
     document.addEventListener("visibilitychange",()=>{
