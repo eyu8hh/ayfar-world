@@ -87,8 +87,6 @@
   async function saveStatus(){
     if(busy||!user)return;
     const customActivity=$("#routine-custom-activity")?.value.trim()||"",activity=customActivity?["custom","✍️",customActivity]:activityById(draftActivity),duration=Number($("#routine-duration")?.value||0),visibility=$("#routine-visibility")?.value||"shared";
-    const now=new Date(),expires=duration?new Date(now.getTime()+duration*60000).toISOString():null;
-    const payload={user_id:user.id,role,activity_key:activity[0],activity_label:activity[2],category:activeMode,mood:draftMood,note:$("#routine-note")?.value.trim()||"",visibility,share_mood:!!$("#routine-share-mood")?.checked,duration_minutes:duration,started_at:now.toISOString(),expires_at:expires};
     busy=true;render();const feedback=$("#routine-feedback");if(feedback)feedback.textContent="جارٍ حفظ حالتك…";
     const {error}=await supa().rpc("ayfar_save_routine_status",{
       p_activity_key:activity[0],
