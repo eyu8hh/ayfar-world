@@ -1,9 +1,9 @@
 /* AYFAR WORLD · mobile hierarchy, contrast and spacing corrections */
 body:not(.ayoub-theme) #home-overview>.hero h2{
-  color:#69243e!important;
+  color:#fff7fa!important;
 }
 body:not(.ayoub-theme) #home-overview>.hero p{
-  color:#634653!important;
+  color:#f1dfe7!important;
 }
 #home-overview>.hero>div:first-child{
   display:block;
