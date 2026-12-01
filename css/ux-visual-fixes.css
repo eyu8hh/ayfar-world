@@ -50,7 +50,7 @@ body:not(.ayoub-theme) #home-overview>.hero p{
 }
 .home-section-nav button{
   font-size:12px!important;
-  min-height:44px;
+  min-height:48px;
 }
 #home-games .games>button small{font-size:11px!important}
 #home-games .games>button em{font-size:11px!important}
