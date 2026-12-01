@@ -1,9 +1,9 @@
 /* AYFAR WORLD · mobile hierarchy, contrast and spacing corrections */
 body:not(.ayoub-theme) #home-overview>.hero h2{
-  color:#69243e!important;
+  color:var(--ayfar-semantic-on-dark,#fff7fa)!important;
 }
 body:not(.ayoub-theme) #home-overview>.hero p{
-  color:#634653!important;
+  color:var(--ayfar-semantic-on-dark-muted,#f1dfe7)!important;
 }
 #home-overview>.hero>div:first-child{
   display:block;
@@ -50,7 +50,30 @@ body:not(.ayoub-theme) #home-overview>.hero p{
 }
 .home-section-nav button{
   font-size:12px!important;
-  min-height:44px;
+  min-height:var(--ayfar-component-nav-target,48px);
+}
+#home-more-page{
+  color:var(--ayfar-semantic-text,#4b2b3a)!important;
+}
+#home-more-page .more-page-card b{
+  color:var(--ayfar-semantic-on-dark,#fff7fa)!important;
+}
+#home-more-page .more-page-card small{
+  color:var(--ayfar-semantic-on-dark-muted,#f1dfe7)!important;
+  font-size:var(--ayfar-component-caption-size,13px)!important;
+  line-height:1.5!important;
+  letter-spacing:0!important;
+}
+#home-more-page .more-page-note p{
+  color:var(--ayfar-semantic-text,#4b2b3a)!important;
+}
+#home-our-world .feature small,
+#home-overview .feature small,
+#home-messages .message-feature small,
+#pagebody .eyebrow{
+  font-size:var(--ayfar-component-caption-size,13px)!important;
+  letter-spacing:0!important;
+  line-height:1.55!important;
 }
 #home-games .games>button small{font-size:11px!important}
 #home-games .games>button em{font-size:11px!important}

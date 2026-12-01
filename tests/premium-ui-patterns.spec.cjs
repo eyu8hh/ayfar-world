@@ -35,7 +35,7 @@ test("premium patterns provide Lucide, accessible progress, toast variants and r
 test("mobile home sections cannot shrink and overlap their content", () => {
  const html=read("index.html"),worker=read("service-worker.js"),css=read("css/home-layout-stability.css");
  expect(html).toContain("css/home-layout-stability.css?v=1");
- expect(worker).toContain("ayfar-world-shell-v154");
+ expect(worker).toContain("ayfar-world-shell-v155");
  expect(worker).toContain("home-layout-stability.css?v=1");
  expect(html).toContain("css/visual-resources-refresh.css?v=1");
  expect(html).toContain("js/numeric-legibility.js?v=2");
@@ -75,4 +75,43 @@ test("countdown and match numbers use high-contrast text numerals", () => {
  expect(css).toContain("opacity:1!important");
  expect(script).toContain("if(/[٠-٩۰-۹]/.test(value))");
  expect(games).toContain('class="ayfar-numeric"');
+});
+
+test("primary navigation uses restrained brand color and platform-friendly touch targets", () => {
+ const navigation=read("css/premium-ui-patterns.css"),mobile=read("css/ux-visual-fixes.css");
+ expect(navigation).toContain(".home-section-nav button.active{background:var(--ayfar-component-nav-active,#70243f)");
+ expect(navigation).toContain("body.ayoub-theme .home-section-nav button.active{background:var(--ayfar-component-nav-active-ayoub,#47765c)}");
+ expect(navigation).not.toContain("linear-gradient(140deg,#70243f,#8f4964)");
+ expect(mobile).toContain(".home-section-nav button{\n  font-size:12px!important;\n  min-height:var(--ayfar-component-nav-target,48px);");
+});
+
+test("home and daily-letter microcopy stays Arabic-first and readable", () => {
+ const html=read("index.html"),app=read("js/app.js"),letters=read("js/love-letters.js"),css=read("css/ux-visual-fixes.css");
+ const copy=html+app+letters;
+ for(const label of ["OUR FIRST WORDS","DAILY RATING","PRIVATE MESSAGES","OUR STAR PROMISE","AYOUB’S STAR BALANCE","LETTERS FROM AYOUB","A LETTER FOR FARAHATI","AYFAR WORLD · MORE"]) expect(copy).not.toContain(label);
+ expect(copy).toContain("بداية حكايتنا");
+ expect(copy).toContain("مساحة الاطمئنان");
+ expect(css).toContain("font-size:var(--ayfar-component-caption-size,13px)!important;");
+ expect(css).toContain("letter-spacing:0!important;");
+ expect(css).toContain("#home-more-page{\n  color:var(--ayfar-semantic-text,#4b2b3a)!important;");
+ expect(css).toContain("#home-more-page .more-page-note p{\n  color:var(--ayfar-semantic-text,#4b2b3a)!important;");
+ expect(css).toContain("#home-more-page .more-page-card small{\n  color:var(--ayfar-semantic-on-dark-muted,#f1dfe7)!important;");
+ expect(css).toContain("font-size:var(--ayfar-component-caption-size,13px)!important;");
+});
+
+test("AYFAR visual tokens follow primitive, semantic and component layers", () => {
+ const tokens=read("css/design-polish.css"),navigation=read("css/premium-ui-patterns.css");
+ expect(tokens).toContain("--ayfar-primitive-burgundy-700:#70243f");
+ expect(tokens).toContain("--ayfar-primitive-green-700:#47765c");
+ expect(tokens).toContain("--ayfar-semantic-primary:var(--ayfar-primitive-burgundy-700)");
+ expect(tokens).toContain("--ayfar-component-nav-target:48px");
+ expect(navigation).toContain("var(--ayfar-component-nav-active,#70243f)");
+ expect(navigation).toContain("var(--ayfar-component-nav-active-ayoub,#47765c)");
+});
+
+test("every versioned local CSS and JavaScript asset has an exact PWA precache key", () => {
+ const html=read("index.html"),worker=read("service-worker.js");
+ const referenced=[...html.matchAll(/(?:src|href)="((?:css|js)\/[^"]+\.(?:css|js)(?:\?v=[^"]+)?)"/g)].map(match=>match[1]);
+ const cached=new Set([...worker.matchAll(/"(\.\/(?:css|js)\/[^"]+\.(?:css|js)(?:\?v=[^"]+)?)"/g)].map(match=>match[1].slice(2)));
+ expect(referenced.filter(asset=>!cached.has(asset))).toEqual([]);
 });

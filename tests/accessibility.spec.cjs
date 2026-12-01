@@ -93,3 +93,53 @@ test("axe-core covers authenticated private messages and the shared calendar dia
   });
   expect(calendarResults.violations).toEqual([]);
 });
+
+test("daily letter dialog traps focus, keeps its accessible name and restores focus after reading", async ({ page }) => {
+  await page.route(/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//, route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: "window.supabase={createClient:()=>({auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})})})};"
+    })
+  );
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.querySelector("#login").classList.add("hidden");
+    document.querySelector("#home").classList.remove("hidden");
+    window.WorldStore.update(state => { state.active = "farahati"; });
+    window.ayfarSupabase = {
+      rpc: async name => name === "get_daily_love_letter"
+        ? { data: [{ letter_id: "qa-letter", letter_body: "رسالة تجريبية خاصة", created_at: "2026-11-30T12:00:00Z" }], error: null }
+        : { data: true, error: null }
+    };
+    window.AYFAR_on_enter("farahati");
+  });
+
+  const dialog = page.locator("#love-overlay [role='dialog']");
+  const open = page.locator("#open-love-envelope");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName("رسالة صغيرة تنتظركِ يا فرحتي");
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(open).toBeFocused();
+
+  await open.click();
+  const close = page.locator("#close-love-letter");
+  await expect(close).toBeVisible();
+  await expect(dialog).toHaveAccessibleName("إلى فرحتي 🌸");
+  await expect(page.locator("#daily-letter-title")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+
+  const dialogResults = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(dialogResults.violations).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#home")).toBeFocused();
+});

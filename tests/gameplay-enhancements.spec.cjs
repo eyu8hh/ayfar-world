@@ -410,10 +410,10 @@ test("legacy game creation sanitizes client-supplied result fields", async () =>
 test("mobile home visual corrections restore heading contrast and spacing", async () => {
   const html = read("index.html");
   const noShadows = html.indexOf('css/no-shadows.css?v=1');
-  const fixes = html.indexOf('css/ux-visual-fixes.css?v=1');
+  const fixes = html.indexOf('css/ux-visual-fixes.css?v=6');
   expect(fixes).toBeGreaterThan(noShadows);
   const css = read("css/ux-visual-fixes.css");
-  expect(css).toContain("color:#69243e!important");
+  expect(css).toContain("color:var(--ayfar-semantic-on-dark,#fff7fa)!important");
   expect(css).toContain("max-width:100%!important");
   expect(css).toContain("unicode-bidi:plaintext");
   expect(css).toContain("scroll-margin-top:142px!important");
@@ -448,8 +448,13 @@ test("non-bank couple games submit answers and calculate scores only on the serv
 
 test("PWA cache precaches the latest mobile visual layer", async () => {
   const worker = read("service-worker.js");
-  expect(worker).toContain('const CACHE="ayfar-world-shell-v154"');
-  expect(worker).toContain('"./css/ux-visual-fixes.css?v=1"');
+  expect(worker).toContain('const CACHE="ayfar-world-shell-v155"');
+  expect(worker).toContain('"./css/ux-visual-fixes.css?v=6');
+  expect(worker).toContain('"./css/design-polish.css?v=9"');
+  expect(worker).toContain('"./css/premium-ui-patterns.css?v=3"');
+  expect(worker).toContain('"./js/app.js?v=54"');
+  expect(worker).toContain('"./js/auth.js?v=2"');
+  expect(worker).toContain('"./js/love-letters.js?v=7"');
   expect(worker).toContain('"./css/no-shadows.css?v=1"');
   expect(worker).toContain('"./css/duo-interactive-world.css?v=1"');
   expect(worker).toContain('"./js/duo-interactive-world.js?v=1"');
