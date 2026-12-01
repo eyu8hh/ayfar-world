@@ -55,6 +55,15 @@ body:not(.ayoub-theme) #home-overview>.hero p{
 #home-more-page{
   color:var(--ayfar-semantic-text,#4b2b3a)!important;
 }
+#home-more-page .more-page-card b{
+  color:var(--ayfar-semantic-on-dark,#fff7fa)!important;
+}
+#home-more-page .more-page-card small{
+  color:var(--ayfar-semantic-on-dark-muted,#f1dfe7)!important;
+  font-size:var(--ayfar-component-caption-size,13px)!important;
+  line-height:1.5!important;
+  letter-spacing:0!important;
+}
 #home-more-page .more-page-note p{
   color:var(--ayfar-semantic-text,#4b2b3a)!important;
 }
