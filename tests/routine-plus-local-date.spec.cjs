@@ -13,7 +13,9 @@ test("routine-plus uses local calendar dates instead of UTC date slicing", async
 
 test("Morocco midnight and Monday boundaries resolve to the local calendar day", async () => {
   const script = [
+    'process.env.TZ = "Africa/Casablanca";',
     'const assert = require("node:assert/strict");',
+    'assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, "Africa/Casablanca");',
     'const localDateKey = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");',
     'const weekStartDate = date => { const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate()); monday.setDate(monday.getDate()-((monday.getDay()+6)%7)); return monday; };',
     'assert.equal(localDateKey(new Date("2026-11-30T23:15:00Z")), "2026-12-01");',
