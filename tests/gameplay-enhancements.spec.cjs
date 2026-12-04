@@ -501,6 +501,8 @@ test("private message arrivals never rebuild the composer or discard an in-progr
   expect(messages).toContain("function renderRows(rows,user,role)");
   expect(messages).toContain('id="message-list" class="message-list"');
   expect(messages).toContain("renderRows(rows||[],user,role)");
+  expect(messages).toContain("nearLatest=previousTop<90");
+  expect(messages).toContain("previousTop+(list.scrollHeight-previousHeight)");
   expect(messages).toContain("if(field.value.trim()===body)field.value=\"\"");
   expect(messages).toContain("await refreshMessages(generation)");
   expect(messages).not.toContain("render(role,user,recipient)");
