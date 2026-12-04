@@ -5,7 +5,7 @@ const read = file => fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
 test("dashboard totals come from completed server-saved matches, not local zero defaults", () => {
  const games=read("js/games.js"),storage=read("js/storage.js"),app=read("js/app.js");
- expect(storage).toContain('points:{ayoub:0,farahati:0,shared:0}');
+ expect(storage).toContain('points:{ayoub:0,farhati:0,shared:0}');
  expect(games).toContain('client().rpc("ayfar_games_for_current_user",{p_statuses:["finished"],p_limit:50})');
  expect(games).toContain('state.phase!=="finished"');
  expect(games).toContain('state.endedEarly===true');
