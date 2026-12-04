@@ -1,11 +1,11 @@
 (()=>{
-let channel=null,pollTimer=null,reconnectTimer=null,openGeneration=0,activeContext=null,refreshing=false,refreshQueued=false,retryDelay=2000,pollDelay=4000,disposed=true,needsReconnect=false;
+let channel=null,pollTimer=null,reconnectTimer=null,openGeneration=0,activeContext=null,refreshingGeneration=null,refreshQueuedGeneration=null,retryDelay=2000,pollDelay=4000,disposed=true,needsReconnect=false;
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const show=html=>{$("#home").classList.add("hidden");$("#page").classList.remove("hidden");$("#pagebody").innerHTML=html};
 const setStatus=message=>{const el=$("#realtime-status");if(el)el.textContent=message};
 const clearTimers=()=>{if(pollTimer)clearTimeout(pollTimer);if(reconnectTimer)clearTimeout(reconnectTimer);pollTimer=null;reconnectTimer=null};
 async function stopChannel(){const old=channel;channel=null;if(old&&activeContext?.client){try{await activeContext.client.removeChannel(old)}catch(error){console.warn("Message channel cleanup failed:",error)}}}
-function dispose(){disposed=true;openGeneration++;clearTimers();const client=activeContext?.client;activeContext=null;if(channel&&client){const old=channel;channel=null;Promise.resolve(client.removeChannel(old)).catch(()=>{})}refreshing=false;refreshQueued=false}
+function dispose(){disposed=true;openGeneration++;clearTimers();const client=activeContext?.client;activeContext=null;if(channel&&client){const old=channel;channel=null;Promise.resolve(client.removeChannel(old)).catch(()=>{})}}
 function isCurrent(generation){return !disposed&&generation===openGeneration&&!!activeContext&&!!$("#msg-form")}
 function renderRows(rows,user,role){
  const list=$("#message-list");if(!list)return;
@@ -17,8 +17,8 @@ function renderRows(rows,user,role){
 }
 async function refreshMessages(generation=openGeneration){
  if(!isCurrent(generation))return;
- if(refreshing){refreshQueued=true;return}
- refreshing=true;
+ if(refreshingGeneration===generation){refreshQueuedGeneration=generation;return}
+ refreshingGeneration=generation;
  try{
   const {client,user,role}=activeContext;
   const {data:rows,error}=await client.from("private_messages").select("id,sender_id,body,created_at").order("created_at",{ascending:false});
@@ -26,7 +26,7 @@ async function refreshMessages(generation=openGeneration){
   if(!isCurrent(generation))return;
   renderRows(rows||[],user,role);
  }catch(error){if(isCurrent(generation)){setStatus("تعذر تحديث الرسائل. سنحاول مجدداً تلقائياً.");console.warn("Private messages refresh failed:",error)}}
- finally{refreshing=false;if(refreshQueued){refreshQueued=false;if(isCurrent(generation))queueMicrotask(()=>refreshMessages(generation))}}
+ finally{if(refreshingGeneration===generation){refreshingGeneration=null;if(refreshQueuedGeneration===generation){refreshQueuedGeneration=null;if(isCurrent(generation))queueMicrotask(()=>refreshMessages(generation))}}}
 }
 function stopPolling(){if(pollTimer)clearTimeout(pollTimer);pollTimer=null}
 function schedulePolling(generation,delay=pollDelay){
