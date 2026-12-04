@@ -1,0 +1,133 @@
+/* AYFAR WORLD · focused Arabic type scale for the “Our World” section · v164
+   Keep the change local to the section and its navigation label. */
+#home-our-world{
+  --our-world-heading-size:clamp(21px,5.6vw,25px);
+  --our-world-label-size:13px;
+  --our-world-body-size:14px;
+  --our-world-caption-size:13px;
+  --our-world-number-size:clamp(23px,7.3vw,32px);
+  font-size:var(--our-world-body-size);
+}
+#home-our-world>.heading{
+  align-items:center;
+  margin-block:clamp(22px,5vw,28px) 15px;
+}
+#home-our-world>.heading h3{
+  font-size:var(--our-world-heading-size)!important;
+  line-height:1.5!important;
+  font-weight:750!important;
+  letter-spacing:0!important;
+}
+#home-our-world>.heading>span{
+  font-size:17px!important;
+  line-height:1.4!important;
+}
+.home-section-nav [data-home-target="home-our-world"]{
+  min-height:48px;
+  font-size:13px!important;
+}
+.home-section-nav [data-home-target="home-our-world"] span{
+  font-size:13px!important;
+  line-height:1.45!important;
+}
+#home-our-world .stats{
+  gap:clamp(7px,2vw,12px);
+  align-items:stretch;
+}
+#home-our-world .stats article{
+  min-width:0;
+  min-height:116px;
+  padding:14px 9px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+#home-our-world .stats article .metric-icon{
+  font-size:22px;
+  line-height:1.2;
+}
+#home-our-world .stats article>small{
+  display:block;
+  max-width:100%;
+  margin-top:7px;
+  font-size:var(--our-world-label-size)!important;
+  line-height:1.55!important;
+  font-weight:650!important;
+  overflow-wrap:anywhere;
+}
+#home-our-world .stats article>strong{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin-top:5px;
+  font-size:var(--our-world-number-size)!important;
+  line-height:1.2!important;
+  font-weight:850!important;
+  font-variant-numeric:lining-nums tabular-nums!important;
+  font-feature-settings:"lnum" 1,"tnum" 1!important;
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  text-align:center!important;
+  white-space:nowrap;
+}
+#home-our-world .features{
+  gap:12px;
+  align-items:stretch;
+}
+#home-our-world .feature{
+  min-width:0;
+  min-height:154px;
+  padding:17px 15px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:5px;
+}
+#home-our-world .feature .feature-icon{
+  font-size:25px;
+  line-height:1.25;
+  margin-bottom:3px;
+}
+#home-our-world .feature>small{
+  font-size:12.5px!important;
+  line-height:1.55!important;
+  font-weight:650!important;
+}
+#home-our-world .feature>b{
+  font-size:17px!important;
+  line-height:1.6!important;
+  font-weight:750!important;
+  overflow-wrap:anywhere;
+}
+#home-our-world .feature>em{
+  font-size:var(--our-world-caption-size)!important;
+  line-height:1.65!important;
+  font-style:normal;
+  overflow-wrap:anywhere;
+}
+@media(max-width:380px){
+  #home-our-world .stats article{
+    min-height:110px;
+    padding:12px 7px;
+  }
+  #home-our-world .stats article>small{
+    font-size:12px!important;
+  }
+  #home-our-world .stats article>strong{
+    font-size:clamp(22px,7vw,27px)!important;
+  }
+  #home-our-world .feature{
+    min-height:158px;
+    padding:15px 12px;
+  }
+  #home-our-world .feature>b{font-size:16px!important}
+}
+@media(max-width:340px){
+  #home-our-world .stats{gap:6px}
+  #home-our-world .stats article{padding-inline:5px}
+  #home-our-world .stats article>strong{font-size:clamp(21px,6.8vw,24px)!important}
+  #home-our-world .feature>em{font-size:12px!important}
+}
