@@ -448,9 +448,10 @@ test("non-bank couple games submit answers and calculate scores only on the serv
 
 test("PWA cache precaches the latest mobile visual layer", async () => {
   const worker = read("service-worker.js");
-  expect(worker).toContain('const CACHE="ayfar-world-shell-v157"');
+  expect(worker).toContain('const CACHE="ayfar-world-shell-v158"');
   expect(worker).toContain('"./css/ux-visual-fixes.css?v=6');
   expect(worker).toContain('"./css/design-polish.css?v=9"');
+  expect(worker).toContain('"./css/ayfar-design-refresh.css?v=1"');
   expect(worker).toContain('"./css/premium-ui-patterns.css?v=3"');
   expect(worker).toContain('"./js/app.js?v=54"');
   expect(worker).toContain('"./js/auth.js?v=2"');
