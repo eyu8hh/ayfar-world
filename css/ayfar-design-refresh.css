@@ -124,3 +124,15 @@ body{
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+/* Connection status: report real backend reachability, not a static local label. */
+#home-top .sync{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:32px;padding:6px 11px;border-radius:999px;
+  font-size:11px;font-weight:800;white-space:nowrap;
+}
+#home-top .sync[data-state=checking]{border-color:#e8dcc1;background:#fbf5e8;color:#745b2e}
+#home-top .sync[data-state=online]{border-color:#d5e6d7;background:#edf4ed;color:#315b43}
+#home-top .sync[data-state=offline]{border-color:#ebd2d5;background:#fbebed;color:#8a3346}
+#home-top .sync[data-state=error]{border-color:#ead8c7;background:#fbf0e8;color:#80512f}
+@media(max-width:380px){#home-top .sync{padding-inline:8px;font-size:10px}}
