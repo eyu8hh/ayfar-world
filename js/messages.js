@@ -1,5 +1,5 @@
 (()=>{
-let channel=null,pollTimer=null,reconnectTimer=null,openGeneration=0,activeContext=null,refreshing=false,refreshQueued=false,retryDelay=2000,pollDelay=4000,disposed=true;
+let channel=null,pollTimer=null,reconnectTimer=null,openGeneration=0,activeContext=null,refreshing=false,refreshQueued=false,retryDelay=2000,pollDelay=4000,disposed=true,needsReconnect=false;
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const show=html=>{$("#home").classList.add("hidden");$("#page").classList.remove("hidden");$("#pagebody").innerHTML=html};
 const setStatus=message=>{const el=$("#realtime-status");if(el)el.textContent=message};
@@ -42,7 +42,7 @@ async function connectRealtime(generation){
  if(!isCurrent(generation)||document.visibilityState==="hidden")return;
  await stopChannel();if(!isCurrent(generation))return;
  const {client,user}=activeContext;
- setStatus("الاتصال المباشر غير مستقر — يجري التحديث الاحتياطي.");
+ needsReconnect=true;setStatus("الاتصال المباشر غير مستقر — يجري التحديث الاحتياطي.");
  schedulePolling(generation,0);
  const candidate=client.channel("ayfar-private-messages-"+user.id+"-"+generation)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"private_messages"},payload=>{
@@ -53,10 +53,10 @@ async function connectRealtime(generation){
   .subscribe(status=>{
    if(!isCurrent(generation))return;
    if(status==="SUBSCRIBED"){
-    retryDelay=2000;pollDelay=4000;stopPolling();if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
+    needsReconnect=false;retryDelay=2000;pollDelay=4000;stopPolling();if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
     setStatus("متصل — الرسائل تصل تلقائياً ♡");
    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
-    setStatus("الاتصال المباشر متوقف مؤقتاً — نحدّث الرسائل تلقائياً.");
+    needsReconnect=true;setStatus("الاتصال المباشر متوقف مؤقتاً — نحدّث الرسائل تلقائياً.");
     schedulePolling(generation);scheduleReconnect(generation);
    }else setStatus("جارٍ تفعيل الاتصال المباشر...");
   });
@@ -96,7 +96,7 @@ async function open(){
 document.addEventListener("visibilitychange",()=>{
  if(disposed||!activeContext)return;
  if(document.visibilityState==="hidden"){stopPolling();if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}}
- else{const generation=openGeneration;refreshMessages(generation);if(!channel)connectRealtime(generation);else if(!pollTimer&&reconnectTimer)schedulePolling(generation,0)}
+ else{const generation=openGeneration;refreshMessages(generation);if(needsReconnect||!channel)connectRealtime(generation);else if(!pollTimer&&reconnectTimer)schedulePolling(generation,0)}
 });
 $("#messages").addEventListener("click",open);
 window.AYFAR_Messages={dispose};
