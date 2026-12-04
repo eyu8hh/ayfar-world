@@ -8,7 +8,7 @@ test("Our World typography is loaded last and included in the v164 PWA shell", (
   const worker = read("service-worker.js");
   const css = read("css/our-world-type-scale-v164.css");
   expect(html).toContain('css/our-world-type-scale-v164.css?v=164');
-  expect(worker).toContain("ayfar-world-shell-v165");
+  expect(worker).toContain("ayfar-world-shell-v166");
   expect(worker).toContain("./css/our-world-type-scale-v164.css?v=164");
   expect(html.indexOf("our-world-type-scale-v164.css?v=164")).toBeGreaterThan(
     html.indexOf("typography-surface-audit-v163.css?v=163")

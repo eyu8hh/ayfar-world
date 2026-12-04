@@ -62,3 +62,34 @@ test("reduced-motion preference disables smooth document scrolling", async ({ pa
   await page.goto("/");
   await expect.poll(() => page.locator("html").evaluate(element => getComputedStyle(element).scrollBehavior)).toBe("auto");
 });
+
+
+test("section arrow keys work on the focusable region without hijacking text inputs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubExternalServices(page);
+  await page.goto("/");
+  await page.locator("#login").evaluate(element => element.classList.add("hidden"));
+  await page.locator("#home").evaluate(element => element.classList.remove("hidden"));
+
+  const region = page.locator("#home-pages");
+  await expect(region).toHaveAttribute("tabindex", "0");
+  await region.focus();
+  await page.keyboard.press("ArrowRight");
+  const worldTab = page.locator('.home-section-nav [data-home-target="home-our-world"]');
+  await expect(worldTab).toHaveAttribute("aria-current", "page");
+
+  const editor = await page.evaluate(() => {
+    const field = document.createElement("textarea");
+    field.id = "keyboard-navigation-regression-field";
+    field.dir = "ltr";
+    field.value = "ab";
+    document.querySelector("#home-our-world").append(field);
+    field.focus();
+    field.setSelectionRange(2, 2);
+    return field.id;
+  });
+  await page.locator("#" + editor).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => page.locator("#" + editor).evaluate(field => field.selectionStart)).toBe(1);
+  await expect(worldTab).toHaveAttribute("aria-current", "page");
+});

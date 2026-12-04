@@ -6,7 +6,7 @@ const read = file => fs.readFileSync(path.join(process.cwd(), file), "utf8");
 test("contrast repair is loaded after every previous visual layer and precached", () => {
  const html=read("index.html"),worker=read("service-worker.js"),css=read("css/contrast-repair.css");
  expect(html).toContain('css/contrast-repair.css?v=2');
- expect(worker).toContain("ayfar-world-shell-v165");
+ expect(worker).toContain("ayfar-world-shell-v166");
  expect(worker).toContain("./css/contrast-repair.css?v=2");
  expect(html.indexOf("css/contrast-repair.css?v=2")).toBeGreaterThan(html.indexOf("css/ayfar-design-refresh.css?v=2"));
  expect(css).toContain("body.ayoub-theme #home-overview .home-anniversary");
