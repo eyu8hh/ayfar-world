@@ -6,7 +6,7 @@
  function render(state,label){
   const el=node();if(!el)return;
   el.dataset.state=state;
-  el.textContent=state==="online"?"● متصل":state==="offline"?"● دون اتصال":state==="checking"?"● جارٍ التحقق":"● تعذر الاتصال";
+  el.textContent=state==="online"?"● متصل":state==="offline"?"● دون اتصال":state==="checking"?"● جارٍ التحقق":state==="idle"?"● غير مسجل":"● تعذر الاتصال";
   el.setAttribute("aria-label",label);
   el.title=label;
  }
