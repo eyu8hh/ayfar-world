@@ -1,6 +1,6 @@
 (()=> {
   const $=s=>document.querySelector(s), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  let db=null,user=null,role="ayoub",tab="schedule",schedules=[],habits=[],checks=[],busy=false,channel=null,poll=null;
+  let db=null,user=null,role="ayoub",tab="schedule",schedules=[],habits=[],checks=[],busy=false,channel=null,poll=null,loadPromise=null,loadQueued=false,refreshTimer=null;
   const localDateKey=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
   const weekStartDate=(date=new Date())=>{const monday=new Date(date.getFullYear(),date.getMonth(),date.getDate());monday.setDate(monday.getDate()-((monday.getDay()+6)%7));return monday};
   const dateKey=h=>localDateKey(h.frequency==="weekly"?weekStartDate():new Date());
@@ -25,11 +25,30 @@
     if(document.hidden)stopPoll();
     else{load();startPoll();}
   });
+  function scheduleLoad(){
+    if(refreshTimer)clearTimeout(refreshTimer);
+    refreshTimer=setTimeout(()=>{refreshTimer=null;load();},120);
+  }
   async function load(){
     if(!db||!user||document.hidden)return;
-    const now=new Date(),today=localDateKey(now),weekStart=localDateKey(weekStartDate(now));const [s,h,c]=await Promise.all([db.from("ayfar_routine_schedule").select("*").order("start_time"),db.from("ayfar_habits").select("*").order("created_at"),db.from("ayfar_habit_checkins").select("*").in("check_date",[today,weekStart])]);
-    if(s.error||h.error||c.error){const el=root();if(el)el.innerHTML='<div class="routine-plus-empty">تعذر تحميل الجدول والعادات: '+esc((s.error||h.error||c.error).message)+'</div>';return}
-    schedules=s.data||[];habits=h.data||[];checks=c.data||[];render();
+    if(loadPromise){loadQueued=true;return loadPromise;}
+    const activeUserId=user.id;
+    const task=(async()=>{
+      const now=new Date(),today=localDateKey(now),weekStart=localDateKey(weekStartDate(now));
+      const [s,h,c]=await Promise.all([
+        db.from("ayfar_routine_schedule").select("id,user_id,title,category,start_time,end_time,days,visibility,created_at").order("start_time"),
+        db.from("ayfar_habits").select("id,user_id,title,icon,frequency,visibility,created_at").order("created_at"),
+        db.from("ayfar_habit_checkins").select("habit_id,check_date").in("check_date",[today,weekStart])
+      ]);
+      if(user?.id!==activeUserId||document.hidden)return;
+      if(s.error||h.error||c.error){const el=root();if(el)el.innerHTML='<div class="routine-plus-empty">تعذر تحميل الجدول والعادات: '+esc((s.error||h.error||c.error).message)+'</div>';return}
+      schedules=s.data||[];habits=h.data||[];checks=c.data||[];render();
+    })();
+    loadPromise=task;
+    try{await task;}finally{
+      if(loadPromise===task)loadPromise=null;
+      if(loadQueued){loadQueued=false;queueMicrotask(()=>load().catch(error=>console.warn("AYFAR routine refresh:",error)));}
+    }
   }
   async function submitSchedule(form){
     const f=new FormData(form),selected=f.getAll("days").map(Number);
@@ -54,7 +73,7 @@
     db=window.ayfarSupabase;if(!db)return;const {data}=await db.auth.getUser();user=data?.user;if(!user)return;
     const {data:p}=await db.from("profiles").select("role").eq("id",user.id).single();role=String(p?.role||"ayoub").toLowerCase();
     await load();
-    if(!channel)channel=db.channel("ayfar-routine-plus").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_routine_schedule"},load).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_habits"},load).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_habit_checkins"},load).subscribe();
+    if(!channel)channel=db.channel("ayfar-routine-plus").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_routine_schedule"},scheduleLoad).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_habits"},scheduleLoad).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_habit_checkins"},scheduleLoad).subscribe();
     startPoll();
   }
   const el=root();if(el){
