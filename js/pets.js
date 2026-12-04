@@ -1,6 +1,6 @@
 (()=> {
  const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- let db=null,user=null,role="ayoub",pets=[],logs=[],busy=false,channel=null,poll=null;
+ let db=null,user=null,role="ayoub",pets=[],logs=[],busy=false,channel=null,poll=null,loadPromise=null,loadQueued=false,refreshTimer=null;
  const root=()=>$("#pets-app"),other=()=>role==="ayoub"?"farahati":"ayoub",label=r=>r==="ayoub"?"أيوب":"فرحتي";
  const species={cat:{name:"قط",emoji:"🐱"},bunny:{name:"أرنب",emoji:"🐰"},fox:{name:"ثعلب",emoji:"🦊"},bear:{name:"دب",emoji:"🐻"}};
  const actions=[["feed","🍓","إطعام"],["water","💧","ماء"],["play","🎾","لعب"],["sleep","🌙","مساعدة على النوم"],["bath","🫧","استحمام"],["clean","🧹","تنظيف"],["cuddle","🤍","حضن"],["gift","🎁","هدية"]];
@@ -21,11 +21,28 @@
   if(document.hidden)stopPoll();
   else{load();startPoll();}
  });
+ function scheduleLoad(){
+  if(refreshTimer)clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{refreshTimer=null;load();},120);
+ }
  async function load(){
   if(!db||!user||document.hidden)return;
-  const [p,l]=await Promise.all([db.from("ayfar_pets").select("*"),db.from("ayfar_pet_care_log").select("*").order("created_at",{ascending:false}).limit(30)]);
-  if(p.error||l.error){const el=root();if(el)el.innerHTML='<div class="pet-empty">تعذر تحميل عالم أفاتارنا. تأكد من تشغيل ترحيل العناية أولاً.<br>'+esc((p.error||l.error).message)+'</div>';return}
-  pets=p.data||[];logs=l.data||[];render();
+  if(loadPromise){loadQueued=true;return loadPromise;}
+  const activeUserId=user.id;
+  const task=(async()=>{
+   const [p,l]=await Promise.all([
+    db.from("ayfar_pets").select("owner_id,pet_name,species,level,xp,hunger,thirst,energy,hygiene,happiness,updated_at"),
+    db.from("ayfar_pet_care_log").select("pet_owner,cared_by,action_key,created_at").order("created_at",{ascending:false}).limit(30)
+   ]);
+   if(user?.id!==activeUserId||document.hidden)return;
+   if(p.error||l.error){const el=root();if(el)el.innerHTML='<div class="pet-empty">تعذر تحميل عالم أفاتارنا. تأكد من تشغيل ترحيل العناية أولاً.<br>'+esc((p.error||l.error).message)+'</div>';return}
+   pets=p.data||[];logs=l.data||[];render();
+  })();
+  loadPromise=task;
+  try{await task;}finally{
+   if(loadPromise===task)loadPromise=null;
+   if(loadQueued){loadQueued=false;queueMicrotask(()=>load().catch(error=>console.warn("AYFAR pet refresh:",error)));}
+  }
  }
  async function init(){
   db=window.ayfarSupabase;if(!db)return;const {data}=await db.auth.getUser();user=data?.user;if(!user)return;
@@ -33,7 +50,7 @@
   const own=pets.find(x=>x.owner_id===user.id);
   if(!own){const {error}=await db.from("ayfar_pets").upsert({owner_id:user.id,pet_name:role==="ayoub"?"رفيق أيوب":"رفيقة فرحتي",species:role==="ayoub"?"cat":"bunny"},{onConflict:"owner_id",ignoreDuplicates:true});if(error){const el=root();if(el)el.innerHTML='<div class="pet-empty">تعذر إنشاء الشخصية: '+esc(error.message)+'</div>';return}}
   await load();
-  if(!channel)channel=db.channel("ayfar-pets-care").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_pets"},load).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_pet_care_log"},load).subscribe();
+  if(!channel)channel=db.channel("ayfar-pets-care").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_pets"},scheduleLoad).on("postgres_changes",{event:"*",schema:"public",table:"ayfar_pet_care_log"},scheduleLoad).subscribe();
   startPoll();
  }
  async function care(owner,action){
