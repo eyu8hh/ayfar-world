@@ -1,5 +1,5 @@
 (()=>{
-let channel=null,pollTimer=null,reconnectTimer=null,openGeneration=0,activeContext=null,refreshingGeneration=null,refreshQueuedGeneration=null,retryDelay=2000,pollDelay=4000,disposed=true,needsReconnect=false;
+let channel=null,pollTimer=null,reconnectTimer=null,openGeneration=0,activeContext=null,refreshingGeneration=null,refreshQueuedGeneration=null,retryDelay=2000,pollDelay=4000,disposed=true,needsReconnect=false,renderedMessageSignature=null;
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const show=html=>{$("#home").classList.add("hidden");$("#page").classList.remove("hidden");$("#pagebody").innerHTML=html};
 const setStatus=message=>{const el=$("#realtime-status");if(el)el.textContent=message};
@@ -9,11 +9,14 @@ function dispose(){disposed=true;openGeneration++;clearTimers();const client=act
 function isCurrent(generation){return !disposed&&generation===openGeneration&&!!activeContext&&!!$("#msg-form")}
 function renderRows(rows,user,role){
  const list=$("#message-list");if(!list)return;
- const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<90;
+ const signature=(rows||[]).map(m=>String(m.id)+":"+String(m.created_at)).join("|");
+ if(signature===renderedMessageSignature)return;
+ const previousHeight=list.scrollHeight,previousTop=list.scrollTop,nearBottom=previousHeight-previousTop-list.clientHeight<90;
  const otherSender=role==="ayoub"?"فرحتي 🌸":"أيوب 🌙";
  const items=(rows||[]).map(m=>'<article class="message-bubble '+(m.sender_id===user.id?"sent":"received")+'"><div>'+esc(m.body).replace(/\n/g,"<br>")+'</div><small>'+(m.sender_id===user.id?"أنت":otherSender)+' · '+new Date(m.created_at).toLocaleString("ar-MA",{dateStyle:"medium",timeStyle:"short"})+'</small></article>').join("");
  list.innerHTML=items||'<p class="empty-messages">لا توجد رسائل بعد. اتركا أول كلمة هنا ♡</p>';
- if(nearBottom)list.scrollTop=list.scrollHeight;
+ renderedMessageSignature=signature;
+ if(nearBottom)list.scrollTop=list.scrollHeight;else list.scrollTop=previousTop+(list.scrollHeight-previousHeight);
 }
 async function refreshMessages(generation=openGeneration){
  if(!isCurrent(generation))return;
@@ -63,7 +66,7 @@ async function connectRealtime(generation){
  channel=candidate;
 }
 async function open(){
- dispose();disposed=false;const generation=++openGeneration,role=window.WorldStore.get().active,client=window.ayfarSupabase;
+ dispose();disposed=false;renderedMessageSignature=null;const generation=++openGeneration,role=window.WorldStore.get().active,client=window.ayfarSupabase;
  show('<div class="panel"><p>جارٍ تحميل الرسائل...</p></div>');
  try{
   const {data:{user},error:uerr}=await client.auth.getUser();if(uerr||!user)throw new Error("انتهت جلسة الدخول، سجّل الدخول مجدداً.");
