@@ -1,0 +1,116 @@
+/* AYFAR WORLD · contrast repair
+   Final cascade layer: keep text, icons and controls readable on both account themes. */
+:root{
+  --ayfar-field-bg:#fffdfb;
+  --ayfar-field-text:#492b38;
+  --ayfar-field-border:#d9c7cf;
+  --ayfar-field-placeholder:#786671;
+}
+body:not(.ayoub-theme) :is(#login,#home,#pagebody) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select,.text){
+  color:var(--ayfar-field-text)!important;
+  background-color:var(--ayfar-field-bg)!important;
+  border-color:var(--ayfar-field-border)!important;
+  -webkit-text-fill-color:var(--ayfar-field-text);
+  caret-color:var(--ayfar-field-text);
+}
+body:not(.ayoub-theme) :is(#login,#home,#pagebody) :is(input,textarea,select,.text)::placeholder{
+  color:var(--ayfar-field-placeholder)!important;
+  opacity:1!important;
+}
+body:not(.ayoub-theme) :is(#login,#home,#pagebody) .field,
+body:not(.ayoub-theme) #pagebody .panel .field{color:#684b59!important}
+body.ayoub-theme :is(#login,#home,#pagebody) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select,.text){
+  color:#edf1f6!important;
+  background-color:#111e30!important;
+  border-color:#52627a!important;
+  -webkit-text-fill-color:#edf1f6;
+  caret-color:#f0d59e;
+  color-scheme:dark;
+}
+body.ayoub-theme :is(#login,#home,#pagebody) :is(input,textarea,select,.text)::placeholder{
+  color:#a9b5c5!important;
+  opacity:1!important;
+}
+body.ayoub-theme :is(#login,#home,#pagebody) .field{color:#d2dbe5!important}
+
+/* Ayoub's dark theme: cards previously became ivory while their inherited
+   foreground stayed white. Restore dark surfaces where the refresh layer
+   deliberately uses light surfaces in Farahati's theme. */
+body.ayoub-theme #home-overview .home-anniversary,
+body.ayoub-theme #home-our-world .stats article,
+body.ayoub-theme #home-our-world .feature,
+body.ayoub-theme #home-messages .message-feature,
+body.ayoub-theme #home-games .games>button,
+body.ayoub-theme #home .home-quick-action,
+body.ayoub-theme #home-plans .plan-card,
+body.ayoub-theme #home-more-page .more-page-card,
+body.ayoub-theme #pagebody>.panel{
+  color:#eef2f7!important;
+  background:#202f43!important;
+  border-color:#465a73!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.16)!important;
+}
+body.ayoub-theme #home-overview .home-anniversary{
+  background:linear-gradient(135deg,#26364b,#3b3040 62%,#294638)!important;
+}
+body.ayoub-theme #home-overview .home-anniversary :is(h3,p,#home-anniversary-countdown,strong,small),
+body.ayoub-theme #home-our-world .stats article :is(small,strong),
+body.ayoub-theme #home-our-world .feature :is(small,b,em),
+body.ayoub-theme #home-messages .message-feature :is(small,b,em),
+body.ayoub-theme #home-games .games>button :is(b,small,em),
+body.ayoub-theme #home .home-quick-action :is(b,small),
+body.ayoub-theme #home-plans .plan-card :is(b,small,em),
+body.ayoub-theme #home-more-page .more-page-card :is(b,small){
+  color:#edf1f6!important;
+}
+body.ayoub-theme #home-overview .home-anniversary .date-count-grid>div{
+  background:rgba(255,255,255,.09)!important;
+  border-color:rgba(255,255,255,.2)!important;
+}
+body.ayoub-theme #home-overview .home-anniversary .date-count-grid :is(strong,small){
+  color:#fff4df!important;
+}
+
+/* Icon containers on pale cards use brand ink in light mode and warm gold
+   in dark mode. SVG and Bootstrap glyphs inherit the same explicit color. */
+:where(#home .metric-icon,#home .feature-icon,#home .home-tile-icon,
+ #home .plan-icon,#home .more-page-icon,#home .anniversary-mark,
+ #home .routine-intro-art,#home .home-quick-action>i){
+  color:#702b48;
+}
+:where(#home .metric-icon i,#home .feature-icon i,#home .home-tile-icon i,
+ #home .plan-icon i,#home .more-page-icon i,#home .anniversary-mark i,
+ #home .routine-intro-art i,#home .home-quick-action>svg,
+ #home .metric-icon svg,#home .feature-icon svg,#home .home-tile-icon svg,
+ #home .plan-icon svg,#home .more-page-icon svg){
+  color:inherit;
+  stroke:currentColor;
+}
+body.ayoub-theme :where(#home .metric-icon,#home .feature-icon,#home .home-tile-icon,
+ #home .plan-icon,#home .more-page-icon,#home .anniversary-mark,
+ #home .routine-intro-art,#home .home-quick-action>i){
+  color:#f0d59e!important;
+  background-color:#34445a!important;
+  border-color:#586780!important;
+}
+body.ayoub-theme #home .home-tile-icon,
+body.ayoub-theme #home .metric-icon,
+body.ayoub-theme #home .feature-icon,
+body.ayoub-theme #home .plan-icon,
+body.ayoub-theme #home .more-page-icon{
+  color:#f0d59e!important;
+}
+body.ayoub-theme #pagebody .secondary-action{
+  color:#f0d59e!important;
+  background:#26364b!important;
+  border-color:#586780!important;
+}
+body.ayoub-theme #pagebody .message-bubble small{color:#d0d9e4!important}
+body.ayoub-theme #pagebody .empty-messages{
+  color:#d0d9e4!important;
+  background:#26364b!important;
+  border-color:#465a73!important;
+}
+@media(forced-colors:active){
+  :is(button,input,textarea,select){forced-color-adjust:auto}
+}
