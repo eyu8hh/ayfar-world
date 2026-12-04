@@ -28,3 +28,27 @@ Use CSS custom properties as the source of truth:
 
 ## Motion
 Short, purposeful transitions only. Motion should clarify state changes; no decorative continuous animation. Keep all functionality with reduced motion.
+
+## Unified implementation tokens
+
+The active visual layer is `css/ayfar-design-refresh.css`, loaded after the existing component styles so the final appearance is predictable without replacing the existing HTML or interaction modules.
+
+### Foundations
+- Wine: `#3f1c2b` / `#60253d` / `#702b48` for primary text, headings, and actions.
+- Rose: `#c87994` / `#f0d5df` / `#faedf1` for emotional emphasis and soft surfaces.
+- Botanical green: `#355b45` / `#47765c` / `#edf4ed` for positive and shared states.
+- Warm surfaces: `#fffaf5` page paper, `#fffdfb` cards, `#f8f1ee` muted surfaces.
+- Text: `#492b38` primary and `#786671` secondary; borders: `#e8d9de`.
+
+### Layout and components
+- Spacing scale: 4 / 8 / 12 / 16 / 20 / 24 px.
+- Radius scale: 12 / 17 / 22 / 27 px.
+- Touch targets: minimum 44 px for primary interactive controls.
+- Cards use clear borders and restrained shadows; avoid stacking gradients, glass effects, and decorative motion.
+- Small screens at 360–390 px are the baseline; narrower layouts receive tighter gutters and card spacing.
+
+### Role expression
+The shared structure and content remain consistent for both users. Role-specific expression must remain subtle and must never imply different access rights beyond the established product rules.
+
+### Release rule
+The design layer is an additive CSS override. Keep the original stylesheets and component behavior intact until screenshot comparison and regression tests prove that a consolidation or deletion is safe.
