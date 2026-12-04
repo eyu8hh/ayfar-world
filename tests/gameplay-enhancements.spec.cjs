@@ -451,7 +451,7 @@ test("PWA cache precaches the latest mobile visual layer", async () => {
   expect(worker).toContain('const CACHE="ayfar-world-shell-v159"');
   expect(worker).toContain('"./css/ux-visual-fixes.css?v=6');
   expect(worker).toContain('"./css/design-polish.css?v=9"');
-  expect(worker).toContain('"./css/ayfar-design-refresh.css?v=1"');
+  expect(worker).toContain('"./css/ayfar-design-refresh.css?v=2"');
   expect(worker).toContain('"./css/premium-ui-patterns.css?v=3"');
   expect(worker).toContain('"./js/app.js?v=54"');
   expect(worker).toContain('"./js/auth.js?v=2"');
@@ -492,4 +492,21 @@ test("touch-first duo reactions and dashboard contrast remain available on phone
   expect(styles).toContain('color:#f1e8ee!important');
   expect(worker).toContain('"./css/duo-touch-interactions.css?v=1"');
   expect(worker).toContain('"./js/duo-touch-interactions.js?v=1"');
+});
+
+
+test("private message arrivals never rebuild the composer or discard an in-progress draft", async () => {
+  const messages = read("js/messages.js");
+  const app = read("js/app.js");
+  expect(messages).toContain("function renderRows(rows,user,role)");
+  expect(messages).toContain('id="message-list" class="message-list"');
+  expect(messages).toContain("renderRows(rows||[],user,role)");
+  expect(messages).toContain("if(field.value.trim()===body)field.value=\"\"");
+  expect(messages).toContain("await refreshMessages(generation)");
+  expect(messages).not.toContain("render(role,user,recipient)");
+  expect(messages).toContain('document.addEventListener("visibilitychange"');
+  expect(messages).toContain("schedulePolling(generation)");
+  expect(messages).toContain("scheduleReconnect(generation)");
+  expect(messages).toContain("window.AYFAR_Messages={dispose}");
+  expect(app).toContain("window.AYFAR_Messages?.dispose?.()");
 });
