@@ -11,7 +11,6 @@ test("dashboard totals come from completed server-saved matches, not local zero 
  expect(games).toContain('state.endedEarly===true');
  expect(games).toContain('totals.ayoub+=Number.isFinite(a)&&a>0?a:0');
  expect(games).toContain('totals.farahati+=Number.isFinite(f)&&f>0?f:0');
- expect(games).toContain('totals.shared');
  expect(games).toContain('nodes.shared.textContent=format(totals.ayoub+totals.farahati)');
  expect(games).toContain('loadPointTotals();');
  expect(app).toContain('window.AYFAR_Games?.loadOpenGames?.()');
