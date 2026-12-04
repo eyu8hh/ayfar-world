@@ -52,3 +52,6 @@ The shared structure and content remain consistent for both users. Role-specific
 
 ### Release rule
 The design layer is an additive CSS override. Keep the original stylesheets and component behavior intact until screenshot comparison and regression tests prove that a consolidation or deletion is safe.
+
+### Connection status
+The home header connection indicator is backed by `js/connection-status.js`. It verifies both browser connectivity and the authenticated user's profile reachability in Supabase. States are checking, online, offline, and verification error. It refreshes on reconnect and when a hidden tab becomes visible after the freshness window; it does not poll continuously. On logout it returns to the idle state.
