@@ -1,0 +1,132 @@
+/* AYFAR WORLD · audited typography and surface repair v163
+   Final cascade layer. No application logic or stored data is changed. */
+:root{
+  --ayfar-text-body:14px;
+  --ayfar-text-secondary:12.5px;
+  --ayfar-text-caption:12px;
+  --ayfar-number-face:"IBM Plex Sans","Roboto",Arial,sans-serif;
+}
+html,body,button,input,textarea,select{ text-size-adjust:100%; -webkit-text-size-adjust:100%; }
+body{font-size:var(--ayfar-text-body)}
+/* Readable, consistent hierarchy across the home dashboard. */
+#home-pages :is(p,li,label,.description,.message-copy){font-size:14px;line-height:1.75}
+#home-pages :is(small,.muted,.caption,.count,.plan-tag,.plan-card-bottom,.unfinished-match-status){font-size:var(--ayfar-text-secondary);line-height:1.6}
+#home-pages .heading h3{font-size:clamp(19px,4.8vw,23px)!important;line-height:1.45}
+#home-overview>.hero h2{font-size:clamp(23px,6vw,31px)!important;line-height:1.45}
+#home-overview>.hero p{font-size:14px!important;line-height:1.85}
+.home-section-nav button,.home-section-nav button span{font-size:12px!important;line-height:1.35}
+#home-games .games>button>b{font-size:14px!important;line-height:1.55}
+#home-games .games>button>small{font-size:12px!important;line-height:1.65}
+#home-games .games>button>em{font-size:11px!important;line-height:1.5}
+#home-overview .home-anniversary-head h3{font-size:16px!important;line-height:1.55}
+#home-overview .home-anniversary-head p{font-size:13px!important;line-height:1.75}
+#home-our-world .stats article>small{font-size:12px!important;line-height:1.5}
+#home-our-world .stats article>strong{
+  font-family:var(--ayfar-number-face)!important;
+  font-size:clamp(25px,6.5vw,34px)!important;
+  font-weight:800!important;line-height:1.15!important;
+  font-variant-numeric:lining-nums tabular-nums!important;
+  font-feature-settings:"lnum" 1,"tnum" 1!important;
+  direction:ltr!important;unicode-bidi:isolate!important;
+  text-align:center!important;white-space:nowrap;
+}
+#home-overview .date-count-grid strong,.home-anniversary .date-count-grid strong,
+#pagebody .date-count-grid strong{
+  font-family:var(--ayfar-number-face)!important;
+  font-size:clamp(24px,6.2vw,34px)!important;
+  font-weight:800!important;font-variant-numeric:tabular-nums!important;
+  font-feature-settings:"tnum" 1!important;direction:ltr!important;unicode-bidi:isolate!important;
+}
+#home-overview .date-count-grid small,.home-anniversary .date-count-grid small{font-size:12px!important}
+#pagebody .panel{font-size:14px}
+#pagebody .panel :is(p,label,.field,.hint,.notice,.empty-messages){font-size:13px;line-height:1.75}
+#pagebody .panel :is(input,textarea,select,.text){font-size:15px!important;min-height:44px}
+#pagebody .panel :is(button,.primary,.secondary-action){font-size:14px;min-height:42px}
+#pagebody :is(.game-player-name,.game-progress-label,.game-screen-heading>span,.game-live-mark){font-size:12px!important}
+#pagebody :is(.game-player-score>b,.score-strip b,.score-strip strong,.final-result-scores article>strong,.unfinished-match-score b){
+  font-family:var(--ayfar-number-face)!important;font-size:clamp(19px,5vw,26px)!important;
+  font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum" 1!important;
+  direction:ltr!important;unicode-bidi:isolate!important;
+}
+/* Explicit readable foreground on every major light-theme surface. */
+body:not(.ayoub-theme) :is(#home-our-world .stats article,#home-our-world .feature,
+ #home-messages .message-feature,#home-games .games>button,#home-overview .unfinished-match,
+ #home-overview .history-match,#home-overview .continue-card,
+ #home-plans .plan-card,#home-more-page .more-page-card,#pagebody>.panel,
+ #pagebody .question-card,#pagebody .score-strip,#pagebody .game-scoreboard,
+ #pagebody .game-player-score,#pagebody .final-result-scores article,
+ #pagebody .unfinished-match,#pagebody .history-match,#pagebody .empty-messages){
+  color:#492b38;
+}
+body:not(.ayoub-theme) :is(#home-our-world .stats article,#home-our-world .feature,
+ #home-messages .message-feature,#home-games .games>button,#home-overview .unfinished-match,
+ #home-overview .history-match,#home-plans .plan-card,#home-more-page .more-page-card,
+ #pagebody>.panel,#pagebody .question-card,#pagebody .game-player-score,
+ #pagebody .final-result-scores article,#pagebody .unfinished-match,#pagebody .history-match){
+  border-color:#e4d4db;
+}
+body:not(.ayoub-theme) :is(#home-our-world .stats article,#home-our-world .feature,
+ #home-messages .message-feature,#home-games .games>button,#home-overview .unfinished-match,
+ #home-overview .history-match,#home-plans .plan-card,#home-more-page .more-page-card,
+ #pagebody>.panel,#pagebody .question-card,#pagebody .game-player-score,
+ #pagebody .final-result-scores article,#pagebody .unfinished-match,#pagebody .history-match)
+ :is(h1,h2,h3,p,b,strong,small,span,em,label){color:inherit}
+/* Ayoub's dark theme: neutralise residual ivory/white cards in all app surfaces,
+   including dynamically rendered game, routine, pet, calendar and message panels. */
+body.ayoub-theme #home :is(.stats article,.feature,.message-feature,.games>button,
+ .home-quick-action,.plan-card,.more-page-card,.unfinished-match,.history-match,
+ .notification-item,.routine-card,.goal-card,.activity-card,.pet-card,.calendar-card,
+ .dream-item,.planned-feature){
+  color:#edf1f6!important;background-color:#202f43!important;border-color:#465a73!important;
+}
+body.ayoub-theme #pagebody :is(.panel,.card,.question-card,.score-strip,.game-scoreboard,
+ .game-player-score,.final-result-scores article,.final-highlight,.daily-rating-result,
+ .history-match,.unfinished-match,.history-empty,.unfinished-empty,.challenge-waiting-card,
+ .character-card,.character-result,.routine-card,.goal-card,.activity-card,
+ .notification-item,.message-bubble.received,.empty-messages,.dream-item,
+ .calendar-card,.pet-card,.plan-card,.rating-card,.stats-card,[class*="-card"],[class*="-panel"]){
+  color:#edf1f6!important;background-color:#26364b!important;border-color:#52627a!important;
+  box-shadow:none;
+}
+body.ayoub-theme #home :is(.stats article,.feature,.message-feature,.games>button,
+ .home-quick-action,.plan-card,.more-page-card,.unfinished-match,.history-match,
+ .notification-item,.routine-card,.goal-card,.activity-card,.pet-card,.calendar-card,
+ .dream-item,.planned-feature)
+ :is(h1,h2,h3,p,b,strong,small,span,em,label){color:#edf1f6!important}
+body.ayoub-theme #pagebody :is(.panel,.card,.question-card,.score-strip,.game-scoreboard,
+ .game-player-score,.final-result-scores article,.final-highlight,.daily-rating-result,
+ .history-match,.unfinished-match,.history-empty,.unfinished-empty,.challenge-waiting-card,
+ .character-card,.character-result,.routine-card,.goal-card,.activity-card,
+ .notification-item,.message-bubble.received,.empty-messages,.dream-item,
+ .calendar-card,.pet-card,.plan-card,.rating-card,.stats-card,[class*="-card"],[class*="-panel"])
+ :is(h1,h2,h3,p,b,strong,small,span,em,label,time){color:#edf1f6!important}
+body.ayoub-theme #pagebody :is(.panel,.card,.question-card,.score-strip,.game-scoreboard,
+ .game-player-score,.final-result-scores article,.final-highlight,.daily-rating-result,
+ .history-match,.unfinished-match,.history-empty,.unfinished-empty,.challenge-waiting-card,
+ .character-card,.character-result,.routine-card,.goal-card,.activity-card,
+ .notification-item,.empty-messages,.dream-item,.calendar-card,.pet-card,.plan-card,
+ .rating-card,.stats-card,[class*="-card"],[class*="-panel"])
+ :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.text){
+  color:#edf1f6!important;background-color:#111e30!important;border-color:#52627a!important;
+  -webkit-text-fill-color:#edf1f6;caret-color:#f0d59e;
+}
+body.ayoub-theme #pagebody :is(.secondary-action,.game-chat-form,.game-chat-context){
+  color:#edf1f6!important;background-color:#202f43!important;border-color:#52627a!important;
+}
+body.ayoub-theme #pagebody :is(.secondary-action,.game-chat-form,.game-chat-context)
+ :is(span,b,strong,small,i){color:inherit!important}
+body.ayoub-theme #home-our-world .stats article>strong{color:#f0d59e!important}
+body.ayoub-theme #home-overview .date-count-grid>div,
+body.ayoub-theme .home-anniversary .date-count-grid>div{
+  background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.22)!important;
+}
+body.ayoub-theme #home-overview .date-count-grid :is(strong,small),
+body.ayoub-theme .home-anniversary .date-count-grid :is(strong,small){color:#fff4df!important}
+@media(max-width:380px){
+  #home-our-world .stats{gap:7px}
+  #home-our-world .stats article{padding:12px 7px}
+  #home-our-world .stats article>small{font-size:11px!important}
+  #home-our-world .stats article>strong{font-size:clamp(22px,6vw,27px)!important}
+  #home-games .games>button>small{font-size:11.5px!important}
+}
+@media(prefers-reduced-motion:reduce){#home-pages *{scroll-behavior:auto}}
