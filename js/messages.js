@@ -11,12 +11,12 @@ function renderRows(rows,user,role){
  const list=$("#message-list");if(!list)return;
  const signature=(rows||[]).map(m=>String(m.id)+":"+String(m.created_at)).join("|");
  if(signature===renderedMessageSignature)return;
- const previousHeight=list.scrollHeight,previousTop=list.scrollTop,nearBottom=previousHeight-previousTop-list.clientHeight<90;
+ const previousHeight=list.scrollHeight,previousTop=list.scrollTop,nearLatest=previousTop<90;
  const otherSender=role==="ayoub"?"فرحتي 🌸":"أيوب 🌙";
  const items=(rows||[]).map(m=>'<article class="message-bubble '+(m.sender_id===user.id?"sent":"received")+'"><div>'+esc(m.body).replace(/\n/g,"<br>")+'</div><small>'+(m.sender_id===user.id?"أنت":otherSender)+' · '+new Date(m.created_at).toLocaleString("ar-MA",{dateStyle:"medium",timeStyle:"short"})+'</small></article>').join("");
  list.innerHTML=items||'<p class="empty-messages">لا توجد رسائل بعد. اتركا أول كلمة هنا ♡</p>';
  renderedMessageSignature=signature;
- if(nearBottom)list.scrollTop=list.scrollHeight;else list.scrollTop=previousTop+(list.scrollHeight-previousHeight);
+ if(nearLatest)list.scrollTop=0;else list.scrollTop=previousTop+(list.scrollHeight-previousHeight);
 }
 async function refreshMessages(generation=openGeneration){
  if(!isCurrent(generation))return;
