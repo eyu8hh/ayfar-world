@@ -198,7 +198,37 @@ async function cancelChallenge(){
  try{localStorage.removeItem("ayfar_pending_challenge_v1")}catch(_){}
  outgoingChallenge=null;location.reload();
 }
+async function loadPointTotals(){
+ const nodes={ayoub:$("#ap"),farahati:$("#fp"),shared:$("#sp")};
+ if(!nodes.ayoub||!nodes.farahati||!nodes.shared)return;
+ Object.values(nodes).forEach(node=>{node.textContent="…";node.setAttribute("aria-busy","true");});
+ try{
+  await currentUser();
+  const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["finished"],p_limit:50});
+  if(error)throw error;
+  const totals={ayoub:0,farahati:0,matches:0};
+  for(const row of Array.isArray(data)?data:[]){
+   const state=row?.state||{};
+   if(row?.status!=="finished"||state.phase!=="finished"||state.endedEarly===true)continue;
+   const a=Number(state.scores?.ayoub),f=Number(state.scores?.farahati);
+   totals.ayoub+=Number.isFinite(a)&&a>0?a:0;
+   totals.farahati+=Number.isFinite(f)&&f>0?f:0;
+   totals.matches++;
+  }
+  const format=value=>new Intl.NumberFormat("ar-MA",{maximumFractionDigits:0}).format(value);
+  nodes.ayoub.textContent=format(totals.ayoub);
+  nodes.farahati.textContent=format(totals.farahati);
+  nodes.shared.textContent=format(totals.ayoub+totals.farahati);
+  Object.entries(nodes).forEach(([key,node])=>{node.removeAttribute("aria-busy");node.dataset.pointsStatus="loaded";node.title=key==="shared"?"مجموع نقاط أيوب وفرحتي من المباريات المكتملة":"مجموع نقاط المباريات المكتملة";});
+  return totals;
+ }catch(error){
+  console.warn("AYFAR points summary:",error);
+  Object.values(nodes).forEach(node=>{node.textContent="—";node.removeAttribute("aria-busy");node.dataset.pointsStatus="error";node.title="تعذر تحميل النقاط؛ تحقق من الاتصال وأعد المحاولة";});
+  return null;
+ }
+}
 async function loadOpenGames(){
+ loadPointTotals();
  loadMatchHistory();
  const host=$("#unfinished-games");if(!host)return;
  host.innerHTML='<div class="unfinished-loading">نبحث عن مبارياتكما المحفوظة…</div>';
@@ -225,7 +255,7 @@ async function loadMatchHistory(){
  host.innerHTML='<div class="unfinished-loading">نجهّز سجل مبارياتكما…</div>';
  try{
   await currentUser();
-  const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["playing","waiting","cancelled"],p_limit:40});
+  const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["finished"],p_limit:40});
   if(error)throw error;
   const rows=(data||[]).filter(x=>x.state?.phase==="finished"&&!x.state?.endedEarly).slice(0,12);
   if(!rows.length){host.innerHTML='<div class="history-empty"><span>♡</span><b>لا توجد مباريات مكتملة بعد</b><small>ستظهر هنا نتائج مبارياتكما القادمة.</small></div>';return;}

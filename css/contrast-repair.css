@@ -114,3 +114,68 @@ body.ayoub-theme #pagebody .empty-messages{
 @media(forced-colors:active){
   :is(button,input,textarea,select){forced-color-adjust:auto}
 }
+
+
+/* Final contrast sweep: dynamic game panels and result surfaces in Ayoub's dark theme. */
+body.ayoub-theme #pagebody :is(.question-card,.score-strip,.game-scoreboard,.game-player-score,
+ .final-result-scores article,.final-highlight,.daily-rating-result,.history-match,
+ .unfinished-match,.history-empty,.unfinished-empty,.challenge-waiting-card,
+ .character-card,.character-result,.routine-card,.goal-card,.activity-card){
+  color:#edf1f6!important;
+  background:#26364b!important;
+  border-color:#52627a!important;
+  box-shadow:none!important;
+}
+body.ayoub-theme #pagebody :is(.question-card,.score-strip,.game-scoreboard,.game-player-score,
+ .final-result-scores article,.final-highlight,.daily-rating-result,.history-match,
+ .unfinished-match,.history-empty,.unfinished-empty,.challenge-waiting-card,
+ .character-card,.character-result,.routine-card,.goal-card,.activity-card)
+ :is(h1,h2,h3,p,b,strong,small,span,em,label,i){
+  color:#edf1f6!important;
+}
+body.ayoub-theme #pagebody .question-card :is(.correct-answer,.answer-correct,.success){color:#b9e5c6!important}
+body.ayoub-theme #pagebody .question-card :is(.wrong-answer,.answer-wrong,.error){color:#ffb9c2!important}
+body.ayoub-theme #pagebody .game-scoreboard .game-player-score{
+  background:#202f43!important;
+  border-color:#596b84!important;
+}
+body.ayoub-theme #pagebody .final-result-scores article>strong,
+body.ayoub-theme #pagebody .game-player-score>b{color:#f0d59e!important}
+body.ayoub-theme #pagebody .notice{
+  color:#edf1f6!important;
+  background:#26364b!important;
+  border-color:#52627a!important;
+}
+body.ayoub-theme #pagebody .final-result-note{color:#d0d9e4!important}
+body.ayoub-theme #pagebody :is(.game-player-score,.final-result-scores article,.unfinished-match-score>span){
+  color:#edf1f6!important;
+}
+body.ayoub-theme #pagebody .unfinished-match-score>span{
+  background:#202f43!important;border-color:#52627a!important;
+}
+body.ayoub-theme #pagebody .unfinished-match-score>span b{color:#f0d59e!important}
+
+/* Make the three cumulative point totals legible and stable on narrow phones. */
+#home-our-world .stats article{min-width:0}
+#home-our-world .stats article>strong{
+  display:block;
+  min-height:1.25em;
+  margin-top:5px;
+  font-size:clamp(1.35rem,5vw,1.85rem)!important;
+  font-weight:900!important;
+  line-height:1.15!important;
+  font-variant-numeric:tabular-nums;
+  direction:ltr;
+  unicode-bidi:isolate;
+  text-align:right;
+  white-space:nowrap;
+}
+#home-our-world .stats article>strong[data-points-status=error]{font-size:1.2rem!important}
+body.ayoub-theme #home-our-world .stats article>strong{color:#f0d59e!important}
+body:not(.ayoub-theme) #home-our-world .stats article>strong{color:#702b48!important}
+@media(max-width:360px){
+ #home-our-world .stats{gap:7px}
+ #home-our-world .stats article{padding:12px 8px}
+ #home-our-world .stats article>small{font-size:10px}
+ #home-our-world .stats article>strong{font-size:clamp(1.2rem,5.2vw,1.5rem)!important}
+}
