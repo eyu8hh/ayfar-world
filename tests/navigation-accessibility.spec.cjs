@@ -81,6 +81,7 @@ test("section arrow keys work on the focusable region without hijacking text inp
   const editor = await page.evaluate(() => {
     const field = document.createElement("textarea");
     field.id = "keyboard-navigation-regression-field";
+    field.dir = "ltr";
     field.value = "ab";
     document.querySelector("#home-our-world").append(field);
     field.focus();
