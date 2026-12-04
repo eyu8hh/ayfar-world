@@ -104,6 +104,7 @@ body{
 #pagebody>.panel{border-color:var(--aw-color-border);background:rgba(255,253,251,.98)}
 #pagebody .message-bubble.sent{background:#f8e9ee;color:#51283a;border-color:#ebd0da}
 #pagebody .message-bubble.received{background:#edf4ed;color:#315b43;border-color:#d7e6d9}
+#pagebody .message-bubble small{color:#66515c}
 #pagebody .empty-messages{border-color:#e8d9de;background:#fff9fa}
 #pagebody .primary{background:linear-gradient(110deg,#c87994,#702b48);box-shadow:none}
 #pagebody .secondary-action{border-color:var(--aw-color-border);background:#fffdfb}
