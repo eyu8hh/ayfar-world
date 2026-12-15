@@ -448,7 +448,7 @@ test("non-bank couple games submit answers and calculate scores only on the serv
 
 test("PWA cache precaches the latest mobile visual layer", async () => {
   const worker = read("service-worker.js");
-  expect(worker).toContain('const CACHE="ayfar-world-shell-v167"');
+  expect(worker).toContain('const CACHE="ayfar-world-shell-v168"');
   expect(worker).toContain('"./css/ux-visual-fixes.css?v=6');
   expect(worker).toContain('"./css/design-polish.css?v=9"');
   expect(worker).toContain('"./css/ayfar-design-refresh.css?v=2"');
@@ -500,9 +500,9 @@ test("private message arrivals never rebuild the composer or discard an in-progr
   const app = read("js/app.js");
   expect(messages).toContain("function renderRows(rows,user,role)");
   expect(messages).toContain('id="message-list" class="message-list"');
-  expect(messages).toContain("renderRows(rows||[],user,role)");
-  expect(messages).toContain("nearLatest=previousTop<90");
-  expect(messages).toContain("previousTop+(list.scrollHeight-previousHeight)");
+  expect(messages).toContain("renderRows([...(rows||[])]");
+  expect(messages).toContain("nearLatest=previousHeight-previousTop-list.clientHeight<90");
+  expect(messages).toContain("nearLatest)list.scrollTop=list.scrollHeight");
   expect(messages).toContain("if(field.value.trim()===body)field.value=\"\"");
   expect(messages).toContain("await refreshMessages(generation)");
   expect(messages).not.toContain("render(role,user,recipient)");

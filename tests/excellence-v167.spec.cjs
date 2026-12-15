@@ -3,11 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = file => fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
-test("excellence layer is last, precached, and dead assets are gone", () => {
+test("design v168 layer is last, precached, and dead assets are gone", () => {
   const html = read("index.html"), worker = read("service-worker.js");
-  expect(html.indexOf("css/ayfar-excellence-v167.css?v=167"))
-    .toBeGreaterThan(html.indexOf("css/our-world-type-scale-v164.css?v=164"));
-  expect(worker).toContain("ayfar-world-shell-v167");
+  expect(html.indexOf("css/ayfar-design-v168.css?v=168"))
+    .toBeGreaterThan(html.indexOf("css/ayfar-excellence-v167.css?v=167"));
+  expect(worker).toContain("ayfar-world-shell-v168");
+  expect(worker).toContain("./css/ayfar-design-v168.css?v=168");
   expect(worker).toContain("./css/ayfar-excellence-v167.css?v=167");
   expect(worker).not.toContain(".sql");
   expect(fs.existsSync(path.join(process.cwd(), "css/3d-interface.css"))).toBe(false);
@@ -70,7 +71,7 @@ for (const dark of [false, true]) {
     // Points: three distinct columns, three distinct number colors.
     expect(new Set(colors.points.map(p => p.x)).size).toBe(3);
     expect(new Set(colors.pointNumbers).size).toBe(3);
-    expect(ratio(colors.pointNumbers[1], dark ? "rgb(32,47,67)" : "rgb(255,253,251)")).toBeGreaterThan(3);
+    expect(ratio(colors.pointNumbers[1], dark ? "rgb(38,26,34)" : "rgb(255,253,249)")).toBeGreaterThan(3);
   });
 }
 
