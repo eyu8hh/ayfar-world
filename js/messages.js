@@ -11,12 +11,12 @@ function renderRows(rows,user,role){
  const list=$("#message-list");if(!list)return;
  const signature=(rows||[]).map(m=>String(m.id)+":"+String(m.created_at)).join("|");
  if(signature===renderedMessageSignature)return;
- const previousHeight=list.scrollHeight,previousTop=list.scrollTop,nearLatest=previousTop<90;
+ const previousHeight=list.scrollHeight,previousTop=list.scrollTop,nearLatest=previousHeight-previousTop-list.clientHeight<90;
  const otherSender=role==="ayoub"?"فرحتي 🌸":"أيوب 🌙";
  const items=(rows||[]).map(m=>'<article class="message-bubble '+(m.sender_id===user.id?"sent":"received")+'"><div>'+esc(m.body).replace(/\n/g,"<br>")+'</div><small>'+(m.sender_id===user.id?"أنت":otherSender)+' · '+new Date(m.created_at).toLocaleString("ar-MA",{dateStyle:"medium",timeStyle:"short"})+'</small></article>').join("");
  list.innerHTML=items||'<p class="empty-messages">لا توجد رسائل بعد. اتركا أول كلمة هنا ♡</p>';
  renderedMessageSignature=signature;
- if(nearLatest)list.scrollTop=0;else list.scrollTop=previousTop+(list.scrollHeight-previousHeight);
+ if(nearLatest)list.scrollTop=list.scrollHeight;else list.scrollTop=previousTop;
 }
 async function refreshMessages(generation=openGeneration){
  if(!isCurrent(generation))return;
@@ -24,10 +24,11 @@ async function refreshMessages(generation=openGeneration){
  refreshingGeneration=generation;
  try{
   const {client,user,role}=activeContext;
-  const {data:rows,error}=await client.from("private_messages").select("id,sender_id,body,created_at").order("created_at",{ascending:false});
+  const query=client.from("private_messages").select("id,sender_id,body,created_at").order("created_at",{ascending:false});
+  const {data:rows,error}=await (typeof query.limit==="function"?query.limit(200):query);
   if(error)throw error;
   if(!isCurrent(generation))return;
-  renderRows(rows||[],user,role);
+  renderRows([...(rows||[])].reverse(),user,role);
  }catch(error){if(isCurrent(generation)){setStatus("تعذر تحديث الرسائل. سنحاول مجدداً تلقائياً.");console.warn("Private messages refresh failed:",error)}}
  finally{if(refreshingGeneration===generation){refreshingGeneration=null;if(refreshQueuedGeneration===generation){refreshQueuedGeneration=null;if(isCurrent(generation))queueMicrotask(()=>refreshMessages(generation))}}}
 }

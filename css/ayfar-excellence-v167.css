@@ -1,0 +1,240 @@
+/* AYFAR WORLD · excellence layer v167 (2026-12-15)
+   Final cascade layer. Fixes confirmed contrast/typography/touch defects from
+   the layered CSS audit without changing product rules or stored data.
+   Identity: Burgundy / Soft Pink / Green / Ivory. Ayoub's dark theme keeps
+   its established navy/gold expression; only readability is repaired. */
+:root{
+  --awx-burgundy:#70243f;
+  --awx-burgundy-deep:#4a1830;
+  --awx-rose:#c87994;
+  --awx-rose-soft:#faedf1;
+  --awx-green:#47765c;
+  --awx-green-deep:#355b45;
+  --awx-ivory:#fffaf5;
+  --awx-surface:#fffdfb;
+  --awx-ink:#492b38;
+  --awx-muted:#6d5560;
+  --awx-border:#e3cfd7;
+  --awx-gold:#f0d59e;
+  --awx-dark-surface:#202f43;
+  --awx-dark-surface-2:#26364b;
+  --awx-dark-border:#52627a;
+  --awx-dark-text:#edf1f6;
+  --awx-dark-muted:#c3cedb;
+  --awx-text-body:15px;
+  --awx-text-caption:13px;
+  --awx-touch:44px;
+  --awx-radius:17px;
+  --awx-motion:180ms cubic-bezier(.2,.7,.25,1);
+}
+
+/* ---------- Typography floor: readable Arabic, no iOS focus zoom ---------- */
+body{font-size:var(--awx-text-body)}
+#home-pages :is(p,li,label,.description,.message-copy){font-size:15px}
+#home-pages :is(small,.muted,.caption,.count,.plan-tag,.plan-card-bottom,.unfinished-match-status){font-size:13px!important}
+.home-section-nav button,.home-section-nav button span{font-size:13px!important}
+#home-games .games>button>small{font-size:13px!important}
+#home-games .games>button>em{font-size:13px!important}
+#home-top .sync{font-size:13px!important;min-height:36px}
+#home-our-world .stats article>small{font-size:13px!important}
+#home-our-world .feature>small{font-size:13px!important}
+#home-our-world .feature>em{font-size:13px!important}
+#home-overview .date-count-grid small,.home-anniversary .date-count-grid small{font-size:13px!important}
+#pagebody .panel{font-size:15px}
+#pagebody .panel :is(p,label,.field,.hint,.notice,.empty-messages){font-size:14px}
+#pagebody :is(.game-player-name,.game-progress-label,.game-screen-heading>span,.game-live-mark){font-size:13px!important}
+.ayfar-duo-caption{font-size:13px;letter-spacing:0}
+.ayfar-moment b{font-size:13px}
+.ayfar-moment small{font-size:13px}
+.ayfar-duo-person strong{font-size:13px}
+.notification-copy p{font-size:13px}
+.notification-copy small,.notification-privacy{font-size:13px}
+#pagebody .panel :is(input,textarea,select,.text),
+#login :is(input,textarea,select,.text){font-size:16px!important;min-height:var(--awx-touch)}
+@media(max-width:380px){
+  #home-our-world .stats article>small{font-size:13px!important}
+  #home-games .games>button>small{font-size:13px!important}
+  #home-top .sync{font-size:13px!important}
+}
+@media(max-width:340px){
+  #home-our-world .feature>em{font-size:13px!important}
+}
+/* Arabic letterforms must stay connected. */
+#home-pages :is(h1,h2,h3,h4,p,small,span,b,em,label,button),
+#pagebody :is(h1,h2,h3,h4,p,small,span,b,em,label,button){letter-spacing:0!important}
+.wordmark{letter-spacing:.04em!important}
+
+/* ---------- Focus: visible in both themes ---------- */
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
+select:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--awx-burgundy)!important;
+  outline-offset:2px!important;
+}
+body.ayoub-theme :is(button,a,input,textarea,select,[tabindex]):focus-visible{
+  outline-color:var(--awx-gold)!important;
+}
+#pagebody :is(input,textarea,select,.text):focus,
+#login :is(input,textarea,select,.text):focus{
+  outline:3px solid var(--awx-burgundy)!important;
+  outline-offset:1px!important;
+  border-color:var(--awx-burgundy)!important;
+}
+body.ayoub-theme :is(#pagebody,#login) :is(input,textarea,select,.text):focus{
+  outline-color:var(--awx-gold)!important;
+  border-color:var(--awx-gold)!important;
+}
+
+/* ---------- Touch targets ---------- */
+#pagebody .panel :is(button,.primary,.secondary-action){min-height:var(--awx-touch)}
+.notification-open{min-height:var(--awx-touch);font-size:13px}
+#home-more-page .more-page-card{min-height:52px}
+#pagebody .game-chat-reactions button,
+#pagebody [class*="reaction"] button{min-width:var(--awx-touch);min-height:var(--awx-touch)}
+#pagebody .calendar-grid button,#pagebody [class*="calendar"] button{min-height:var(--awx-touch)}
+#pagebody [class*="dream"] [class*="close"],#pagebody .dream-close{min-width:var(--awx-touch);min-height:var(--awx-touch)}
+#logout{min-width:var(--awx-touch);min-height:var(--awx-touch)}
+
+/* ---------- P0-1 · Ayoub hero: dark surface for white text ---------- */
+body.ayoub-theme #home-overview>.hero{
+  border-color:var(--awx-dark-border)!important;
+  background:linear-gradient(125deg,#26364b 0%,#3b2a3d 58%,#294638 100%)!important;
+  color:var(--awx-dark-text)!important;
+}
+body.ayoub-theme #home-overview>.hero h2{color:#fff7fa!important}
+body.ayoub-theme #home-overview>.hero p{color:#f1dfe7!important}
+
+/* ---------- P0-2 · Continue card: light text on its dark surface ---------- */
+#home-overview .continue-card,
+#home-overview .continue-card :is(h3,p,b,strong,small,span){color:#fff7fa!important}
+#home-overview .continue-card .primary{
+  background:var(--awx-ivory)!important;color:var(--awx-burgundy-deep)!important;
+}
+
+/* ---------- P0-3/4 · Anniversary countdown + heart, light theme ---------- */
+body:not(.ayoub-theme) #home-overview .home-anniversary .date-count-grid>div,
+body:not(.ayoub-theme) .home-anniversary .date-count-grid>div{
+  background:#f7e8ee!important;border:1px solid var(--awx-border)!important;
+}
+body:not(.ayoub-theme) #home-overview .home-anniversary .date-count-grid :is(strong,small),
+body:not(.ayoub-theme) .home-anniversary .date-count-grid :is(strong,small){
+  color:var(--awx-burgundy)!important;
+}
+body:not(.ayoub-theme) #home-overview .home-anniversary-head :is(h3,p){
+  color:var(--awx-burgundy-deep)!important;
+}
+body:not(.ayoub-theme) #home-overview .anniversary-mark,
+body:not(.ayoub-theme) #home-overview .anniversary-mark :is(i,svg){
+  color:var(--awx-burgundy)!important;
+}
+body.ayoub-theme #home-overview .anniversary-mark,
+body.ayoub-theme #home-overview .anniversary-mark :is(i,svg){color:var(--awx-gold)!important}
+
+/* ---------- P0-5 · Logout + connection pill in Ayoub theme ---------- */
+body.ayoub-theme #home-top>button#logout{
+  background:var(--awx-dark-surface-2)!important;
+  border:1px solid var(--awx-dark-border)!important;
+  color:var(--awx-gold)!important;
+}
+body.ayoub-theme #home-top .sync{
+  background:var(--awx-dark-surface-2)!important;
+  border-color:var(--awx-dark-border)!important;
+  color:var(--awx-dark-text)!important;
+}
+body.ayoub-theme #home-top .sync[data-state=online]{color:#b9e5c6!important}
+body.ayoub-theme #home-top .sync[data-state=offline]{color:#ffb9c2!important}
+body.ayoub-theme #home-top .sync[data-state=checking],
+body.ayoub-theme #home-top .sync[data-state=error]{color:var(--awx-gold)!important}
+
+/* ---------- P0-6 · Remaining white surfaces in Ayoub theme ---------- */
+body.ayoub-theme #pagebody .message-bubble.sent{
+  background:#4a2b3d!important;color:#fdf0f4!important;border-color:#7a4a63!important;
+}
+body.ayoub-theme #pagebody .message-bubble.received{
+  background:#294638!important;color:#eaf5ec!important;border-color:#4a6b57!important;
+}
+body.ayoub-theme .ayfar-duo-scene{
+  background:radial-gradient(circle at 50% 20%,#2b3a50,#26364b 55%,#294638)!important;
+  border-color:var(--awx-dark-border)!important;color:var(--awx-dark-text)!important;
+}
+body.ayoub-theme .ayfar-duo-person strong{color:var(--awx-dark-text)!important}
+body.ayoub-theme .ayfar-duo-caption{color:var(--awx-dark-muted)!important}
+body.ayoub-theme .ayfar-moment{
+  background:var(--awx-dark-surface)!important;border-color:var(--awx-dark-border)!important;
+  color:var(--awx-dark-text)!important;
+}
+body.ayoub-theme .ayfar-moment small{color:var(--awx-dark-muted)!important}
+body.ayoub-theme .ayfar-moment-icon{background:#34445a!important;color:var(--awx-gold)!important}
+
+/* ---------- Primary buttons: AA contrast ---------- */
+#pagebody .primary,.primary{
+  background:linear-gradient(110deg,#a34d6b,var(--awx-burgundy))!important;
+  color:#fff!important;
+}
+body.ayoub-theme #pagebody .primary{
+  background:linear-gradient(110deg,#8a3d5c,var(--awx-burgundy))!important;color:#fff!important;
+}
+#home-overview .continue-card .primary{background:var(--awx-ivory)!important;color:var(--awx-burgundy-deep)!important}
+button:disabled,.primary:disabled{opacity:.75!important}
+
+/* ---------- Our World: one comparable points row, distinct per person ---------- */
+#home-our-world .stats{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:clamp(7px,2vw,12px)!important;
+}
+#home-our-world .stats article{
+  min-height:104px!important;padding:13px 7px!important;min-width:0!important;
+}
+#home-our-world .stats article>strong{
+  font-size:clamp(20px,6vw,30px)!important;
+  overflow:hidden;text-overflow:ellipsis;
+}
+#home-our-world .stats article:nth-child(1)>strong,
+#home-our-world .stats article:nth-child(1) .metric-icon{color:var(--awx-green-deep)!important}
+#home-our-world .stats article:nth-child(2)>strong,
+#home-our-world .stats article:nth-child(2) .metric-icon{color:var(--awx-burgundy)!important}
+#home-our-world .stats article:nth-child(3)>strong,
+#home-our-world .stats article:nth-child(3) .metric-icon{color:#9a6212!important}
+body.ayoub-theme #home-our-world .stats article:nth-child(1)>strong,
+body.ayoub-theme #home-our-world .stats article:nth-child(1) .metric-icon{color:#9fd8b4!important}
+body.ayoub-theme #home-our-world .stats article:nth-child(2)>strong,
+body.ayoub-theme #home-our-world .stats article:nth-child(2) .metric-icon{color:#f3b8cb!important}
+body.ayoub-theme #home-our-world .stats article:nth-child(3)>strong,
+body.ayoub-theme #home-our-world .stats article:nth-child(3) .metric-icon{color:var(--awx-gold)!important}
+#home-our-world .stats article:active{transform:none!important}
+
+/* ---------- Desktop: use the space, do not stretch ---------- */
+@media(min-width:760px){
+  #home-games .games{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;
+  }
+  #home-games .games>button{width:auto!important;min-height:150px}
+  #home-our-world .features{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+  }
+  #home-plans .plans-grid,#home-plans [class*="plan-list"]{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+  }
+  #home-overview .home-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  #home-our-world .stats article{min-height:118px!important}
+}
+@media(min-width:1100px){
+  #home-games .games{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+
+/* ---------- Motion: calm, purposeful, no infinite decoration ---------- */
+.ayfar-duo-heart,.ayfar-sky-star{animation:none!important}
+button,.primary,.secondary-action,.ayfar-moment{transition:transform var(--awx-motion),background-color var(--awx-motion),border-color var(--awx-motion)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important;
+  }
+}
+
+/* ---------- States ---------- */
+#toast.error,.notice.error,[role=alert]{background:#8a2438!important;color:#fff!important}
+body.ayoub-theme #toast.error,body.ayoub-theme .notice.error{background:#6d1f31!important}
+@media(hover:none){
+  #home-games .games>button:hover,#home-our-world .feature:hover{transform:none!important}
+}

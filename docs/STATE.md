@@ -1,7 +1,7 @@
 # AYFAR WORLD — Current Project State
 
-> Last repository inspection: 2026-11-06  
-> Snapshot source: `main` at `d86a4a00c95aed9ae2789209e2ebf2283374fc9b` (the inspected head when this file was prepared). Always re-check the live branch before acting.
+> Last repository inspection: 2026-12-15
+> Snapshot source: `main` at `c63464f` (Fix keyboard section navigation and preserve text editing). Active work branch: `feat/ayfar-excellence-2026-12-15`, branched from that head; its changes are **not merged, not deployed, and not applied to the live database** unless a later dated note here says otherwise. Always re-check the live branch before acting.
 
 ## Canonical project references
 
@@ -19,7 +19,7 @@ The Supabase ref above is the value currently shared by `js/supabase-config.js` 
 - Preserve the existing application, user data, Supabase integration, and both account experiences. Do not rebuild the project or remove features without explicit instruction.
 - Keep the established romantic visual identity and the burgundy / pink / green palette.
 - The official brand assets are stored in `assets/brand/`. PR #57 is merged; it added the original logo, app icon, and two profile images without recompressing them.
-- `manifest.json` references `assets/brand/ayfar-app-icon.jpg`; the service worker currently uses cache name `ayfar-world-shell-v88` and includes the brand assets.
+- `manifest.json` references `assets/brand/ayfar-app-icon.jpg`; the service worker on the active work branch uses cache name `ayfar-world-shell-v167` and includes the brand assets.
 
 ## Runtime and backend map
 
@@ -34,7 +34,26 @@ The browser Supabase configuration uses a **publishable** key. Publishable keys 
 
 A migration file existing in Git does not prove that it has been applied to the live database. Likewise, a successful Edge Function deployment does not prove that SQL migrations or two-device behavior have been tested.
 
-## Pull request state at inspection
+## 2026-12-15 excellence branch — what changed, what is still pending
+
+Prepared on `feat/ayfar-excellence-2026-12-15` (server/security/CI slice; client design work on the same branch is tracked separately). Nothing below has been verified against the live Supabase project, deployed, or tested on two phones yet.
+
+Fixed in code on the branch:
+
+- `supabase/functions/ayfar-ai-quiz/index.ts`: canonical participant key `farahati` everywhere (the function previously returned `farhati`, while `js/games.js` reads `results.farahati` / `submissions.farahati`, so Farahati's quiz points and submission state were silently dropped). Legacy `farhati` keys in existing sessions are still accepted on read. CORS is restricted to the app origins (`https://eyu8hh.github.io` plus localhost dev ports, mirroring `ayfar-push`) instead of `*`. Errors are classified (400/401/403/404/409/413/503, generic 500) without leaking raw upstream `error.message`. Request bodies are size-capped (64 KiB). Client-supplied `localQuestions` (which carried answers) are no longer accepted; questions are drawn free of charge from the private bank `ayfar_private.game_question_bank` via a new service-role-only RPC, with OpenAI only as an optional fallback when `OPENAI_API_KEY` exists and the bank path fails.
+- `supabase/migrations/202612150001_points_totals_and_execute_hardening.sql` (new, idempotent, guarded, non-destructive): (a) `ayfar_points_totals()` SECURITY DEFINER returning Ayoub/Farahati/shared totals and finished-match count over **all** finished, non-early-ended matches (client summary only sees the latest 50), EXECUTE for `authenticated` only, caller must be one of the two profiles; (b) EXECUTE hardening (revoke public/anon, grant authenticated) for `ayfar_game_set_secret`, `ayfar_game_guess_secret`, `ayfar_challenge_reject`, `ayfar_challenge_cancel`, `get_daily_love_letter`, `open_daily_love_letter`, `change_ayfar_stars`, each guarded by `to_regprocedure`; (c) quiz submit/claim RPCs updated to the canonical `farahati` key with legacy reads; (d) `ayfar_ai_quiz_bank_questions(...)` service-role-only bank draw used by the Edge Function.
+- `.github/workflows/quality.yml`: also runs on push to `main`; uses `npm ci` with npm cache keyed on `package-lock.json` (the lockfile is added on this branch). GitHub Actions minutes are exhausted until 2027-01-01, so no workflow was run for this change.
+- Removed unreferenced files `css/3d-interface.css`, `css/3d-motion.css`, `js/category-navigation.js` (verified absent from `index.html`, `service-worker.js`, tests, and the rest of the repository).
+
+Pending before this slice is live (in order):
+
+1. Apply migration `202612150001` to the live Supabase project (explicit approval required; not done). Apply it **before or together with** deploying the updated Edge Function, because the function now sends `p_role='farahati'` to `ayfar_ai_quiz_submit_answer`.
+2. Deploy the `ayfar-ai-quiz` Edge Function from `main` after merge (manual workflow dispatch; not done).
+3. Wire the client points summary to `ayfar_points_totals()` if/when the client slice adopts it; until then totals still come from the latest-50 client calculation.
+4. Two-phone verification: quiz create from the private bank with no `OPENAI_API_KEY`, both submissions, grading points for both players, points totals, and realtime behaviour. **Not tested.**
+5. CI verification once Actions minutes renew on 2027-01-01. **Not run.**
+
+## Pull request state at earlier inspection (2026-11-06, not re-checked 2026-12-15)
 
 - PR #54 — merged. Its description says it aligned the Supabase project ref in runtime configuration with the setup documentation and advanced the service-worker cache.
 - PR #57 — merged. Added the four official brand image files.
@@ -45,7 +64,7 @@ Re-check all PR states and branch heads before acting; these are a dated snapsho
 ## Verification status and known documentation gaps
 
 - The repository-configured Supabase URL and project ref match between `js/supabase-config.js` and `supabase/AI-QUIZ-SETUP.md`. This is a consistency check, not a live connectivity check.
-- The AI quiz setup document describes the required `OPENAI_API_KEY` Supabase secret and the two-player test sequence. Actual deployment and two-phone operation must be tested separately.
+- The AI quiz setup document describes the `OPENAI_API_KEY` Supabase secret and the two-player test sequence. Since the 2026-12-15 branch change, the key is only an optional fallback; the private question bank is the default source. Actual deployment and two-phone operation must still be tested separately.
 - `tests/TEST-REPORT.md` contains historical material (including an XO-era game list and an old service-worker cache version). Treat it as historical notes, not proof of the current game catalogue or current runtime behavior, until it is refreshed.
 - `HANDOFF-CHATGPT.md` is useful historical context but may contain stale descriptions. Verify claims against current `main` and the live application.
 - A separate Claude report mentioned live Supabase objects named `character_game_state`, `character_game_get`, and `character_game_act`. Those live objects were **not independently verified during this repository inspection**. Do not generate or apply a reconciliation migration based only on that report; first obtain current live definitions, signatures, grants, dependencies, and RLS context, then compare them with Git.

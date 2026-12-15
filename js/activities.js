@@ -98,6 +98,85 @@
   let currentUser=null,dailyChannel=null,goalsChannel=null,answers=[],goalItems=[],selectedActivity=null,selectedMood="الكل",revealedSurprise=null;
   const role=()=>window.WorldStore?.get?.().active||"ayoub";
   const labelFor=id=>id===currentUser?.id?(role()==="ayoub"?"أيوب":"فرحتي"):(role()==="ayoub"?"فرحتي":"أيوب");
+
+  // Draft protection: Realtime updates (partner answering / editing goals)
+  // re-render these panels; never erase what is being typed here. Only fields
+  // actually edited (value differs from the server-rendered default) are
+  // captured with focus/caret and restored after the rebuild. Submitted
+  // values are marked consumed so a successful send is not revived as a draft.
+  const consumedDrafts=new Map();
+  const pendingDrafts={daily:null,goals:null};
+  function draftKey(el){
+    if(el.id)return "#"+el.id;
+    if(el.name)return (el.type==="checkbox"||el.type==="radio")?el.name+"="+el.value:el.name;
+    const goal=el.closest?el.closest("[data-goal-id]"):null;
+    if(goal&&el.hasAttribute("data-goal-progress"))return "goal-progress:"+goal.dataset.goalId;
+    return null;
+  }
+  function draftFields(container){
+    return container?[...container.querySelectorAll("input,textarea,select")].filter(el=>draftKey(el)&&!["file","hidden","button","submit","reset","image"].includes(el.type)):[];
+  }
+  function isDirtyDraft(el){
+    if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
+    if(el.tagName==="SELECT"){const d=[...el.options].find(o=>o.defaultSelected)||el.options[0];return el.value!==(d?d.value:"");}
+    return el.value!==el.defaultValue;
+  }
+  function captureDrafts(container){
+    const snap={values:new Map(),focusKey:null,selectionStart:null,selectionEnd:null,selectionDirection:null};
+    for(const el of draftFields(container)){
+      const key=draftKey(el);
+      if(consumedDrafts.has(key)){
+        const consumed=consumedDrafts.get(key);consumedDrafts.delete(key);
+        if(consumed.checked!==undefined?el.checked===consumed.checked:el.value===consumed.value)continue;
+      }
+      if(isDirtyDraft(el))snap.values.set(key,el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+    }
+    const active=document.activeElement;
+    if(active&&container&&container.contains(active)&&draftKey(active)){
+      snap.focusKey=draftKey(active);
+      try{snap.selectionStart=active.selectionStart;snap.selectionEnd=active.selectionEnd;snap.selectionDirection=active.selectionDirection;}catch(_){}
+    }
+    return snap;
+  }
+  function restoreDrafts(container,snap){
+    if(!container||!snap)return;
+    for(const el of draftFields(container)){
+      const key=draftKey(el),saved=snap.values.get(key);
+      if(saved){
+        if(saved.checked!==undefined){if(el.checked!==saved.checked)el.checked=saved.checked;}
+        else if(el.value!==saved.value)el.value=saved.value;
+      }
+      if(key===snap.focusKey){
+        el.focus({preventScroll:true});
+        if(snap.selectionStart!==null){try{el.setSelectionRange(snap.selectionStart,snap.selectionEnd,snap.selectionDirection||"none");}catch(_){}}
+      }
+    }
+  }
+  // Snapshot the exact values being sent, so typing that continues while
+  // the request is in flight is not mistaken for the submitted draft.
+  function submittedDraftValues(container){
+    const values=new Map();
+    for(const el of draftFields(container))values.set(draftKey(el),el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+    return values;
+  }
+  function markDraftsSubmitted(container){
+    const values=container instanceof Map?container:submittedDraftValues(container);
+    for(const [key,value] of values)consumedDrafts.set(key,value);
+  }
+  // Loading/error placeholders wipe the panel before fresh data renders;
+  // stash the draft so the next real render can restore it.
+  function stashPendingDrafts(name,container){
+    const snap=captureDrafts(container);
+    if(snap.values.size||snap.focusKey||!pendingDrafts[name])pendingDrafts[name]=snap;
+  }
+  function takePendingDrafts(name,snap){
+    const pending=pendingDrafts[name];pendingDrafts[name]=null;
+    if(pending){
+      for(const [key,value] of pending.values)if(!snap.values.has(key))snap.values.set(key,value);
+      if(!snap.focusKey&&pending.focusKey){snap.focusKey=pending.focusKey;snap.selectionStart=pending.selectionStart;snap.selectionEnd=pending.selectionEnd;snap.selectionDirection=pending.selectionDirection;}
+    }
+    return snap;
+  }
   async function requireUser(){
     if(!supa())throw new Error("خدمة المزامنة غير متاحة حالياً.");
     const {data,error}=await supa().auth.getUser();if(error||!data?.user)throw new Error("انتهت جلسة الدخول. سجّلا الدخول مجدداً.");
@@ -127,17 +206,17 @@
     const mine=answers.find(x=>x.user_id===currentUser.id);
     const other=answers.find(x=>x.user_id!==currentUser.id);
     const q=todayQuestion();
-    q$(".plans-tool-content").innerHTML='<div class="daily-question-card"><small>سؤال '+new Intl.DateTimeFormat("ar-MA",{day:"numeric",month:"long"}).format(new Date())+'</small><h3>'+esc(q)+'</h3></div><form class="plans-tool-form" data-daily-form><label for="daily-answer">إجابتك</label><textarea id="daily-answer" maxlength="1000" required placeholder="اكتب إجابتك بصراحة...">'+esc(mine?.answer||"")+'</textarea><button class="plans-tool-primary" type="submit">حفظ إجابتي ♡</button><div class="plans-tool-feedback" data-feedback></div></form><div class="daily-answers">'+(mine?'<article class="daily-answer"><b>'+labelFor(mine.user_id)+' · إجابتك</b><p>'+esc(mine.answer)+'</p></article>':'<div class="daily-waiting">لم ترسلا إجاباتكما بعد. ابدأ بإجابتك اليوم ♡</div>')+(other?'<article class="daily-answer"><b>'+labelFor(other.user_id)+' · إجابة الطرف الآخر</b><p>'+esc(other.answer)+'</p></article>':'<div class="daily-waiting">إجابة الطرف الآخر ستظهر هنا عندما يرسلها.</div>')+'</div>';
+    const dailyContent=q$(".plans-tool-content"),dailyDrafts=takePendingDrafts("daily",captureDrafts(dailyContent));dailyContent.innerHTML='<div class="daily-question-card"><small>سؤال '+new Intl.DateTimeFormat("ar-MA",{day:"numeric",month:"long"}).format(new Date())+'</small><h3>'+esc(q)+'</h3></div><form class="plans-tool-form" data-daily-form><label for="daily-answer">إجابتك</label><textarea id="daily-answer" maxlength="1000" required placeholder="اكتب إجابتك بصراحة...">'+esc(mine?.answer||"")+'</textarea><button class="plans-tool-primary" type="submit">حفظ إجابتي ♡</button><div class="plans-tool-feedback" data-feedback></div></form><div class="daily-answers">'+(mine?'<article class="daily-answer"><b>'+labelFor(mine.user_id)+' · إجابتك</b><p>'+esc(mine.answer)+'</p></article>':'<div class="daily-waiting">لم ترسلا إجاباتكما بعد. ابدأ بإجابتك اليوم ♡</div>')+(other?'<article class="daily-answer"><b>'+labelFor(other.user_id)+' · إجابة الطرف الآخر</b><p>'+esc(other.answer)+'</p></article>':'<div class="daily-waiting">إجابة الطرف الآخر ستظهر هنا عندما يرسلها.</div>')+'</div>';restoreDrafts(dailyContent,dailyDrafts);
     q$("[data-daily-form]").addEventListener("submit",async e=>{
-      e.preventDefault();const answer=q$("#daily-answer").value.trim();if(!answer){setFeedback(daily,"اكتب إجابتك أولاً.");return;}
+      e.preventDefault();const submitted=submittedDraftValues(e.currentTarget),answer=q$("#daily-answer").value.trim();if(!answer){setFeedback(daily,"اكتب إجابتك أولاً.");return;}
       const btn=q$("[data-daily-form] button");btn.disabled=true;setFeedback(daily,"جارٍ حفظ إجابتك…");
       const {error}=await supa().from("ayfar_daily_answers").upsert({question_date:date,user_id:currentUser.id,answer},{onConflict:"question_date,user_id"});
       btn.disabled=false;if(error){setFeedback(daily,"تعذر الحفظ: "+error.message);return;}
-      await loadAnswers(date);setFeedback(daily,"وصلت إجابتك إلى مساحتكما ♡");
+      markDraftsSubmitted(submitted);await loadAnswers(date);setFeedback(daily,"وصلت إجابتك إلى مساحتكما ♡");
     });
   }
   async function openDaily(){
-    const content=q$(".plans-tool-content");content.innerHTML='<div class="plan-tool-empty">نحضّر سؤال اليوم…</div>';
+    const content=q$(".plans-tool-content");stashPendingDrafts("daily",content);content.innerHTML='<div class="plan-tool-empty">نحضّر سؤال اليوم…</div>';
     try{await requireUser();const date=localDate(new Date());await loadAnswers(date);
       if(!dailyChannel)dailyChannel=supa().channel("ayfar-daily-answers-live").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_daily_answers"},()=>loadAnswers(date).catch(e=>setFeedback(daily,e.message))).subscribe();
     }catch(e){content.innerHTML='<div class="plan-tool-empty">'+esc(e.message)+'</div>';}
@@ -148,16 +227,16 @@
   }
   function renderGoals(){
     const done=goalItems.filter(g=>g.progress===100).length;
-    g$(".plans-tool-content").innerHTML='<div class="goals-summary"><span><b>'+goalItems.length+'</b>كل الأهداف</span><span><b>'+done+'</b>اكتملت</span><span><b>'+Math.max(0,goalItems.length-done)+'</b>قيد العمل</span></div><form class="plans-tool-form" data-goal-form><label for="goal-title">هدف جديد</label><input id="goal-title" maxlength="120" required placeholder="مثلاً: نخطط لأول رحلة معاً"><label for="goal-details">تفاصيل (اختياري)</label><textarea id="goal-details" maxlength="500" placeholder="ما الخطوات أو التفاصيل التي نريد تذكرها؟"></textarea><label for="goal-date">موعد مستهدف (اختياري)</label><input id="goal-date" type="date"><button class="plans-tool-primary" type="submit">إضافة إلى أهدافنا ♡</button><div class="plans-tool-feedback" data-feedback></div></form><div class="shared-goals-list">'+(goalItems.length?goalItems.map(g=>'<article class="shared-goal" data-goal-id="'+esc(g.id)+'"><div class="shared-goal-top"><h3>'+esc(g.title)+'</h3><span>'+ (g.progress===100?'✓':'♡')+'</span></div>'+(g.details?'<p>'+esc(g.details)+'</p>':'')+(g.target_date?'<time>الموعد المستهدف: '+esc(g.target_date)+'</time>':'')+'<div class="shared-goal-progress"><input type="range" min="0" max="100" step="5" value="'+Number(g.progress||0)+'" data-goal-progress aria-label="نسبة إنجاز '+esc(g.title)+'"><b>'+Number(g.progress||0)+'%</b></div><div class="shared-goal-actions"><button type="button" data-goal-delete>حذف الهدف</button></div></article>').join(""):'<div class="plan-tool-empty">لا توجد أهداف بعد. أضيفا أول هدف، ولو كان صغيراً ✨</div>')+'</div>';
+    const goalsContent=g$(".plans-tool-content"),goalsDrafts=takePendingDrafts("goals",captureDrafts(goalsContent));goalsContent.innerHTML='<div class="goals-summary"><span><b>'+goalItems.length+'</b>كل الأهداف</span><span><b>'+done+'</b>اكتملت</span><span><b>'+Math.max(0,goalItems.length-done)+'</b>قيد العمل</span></div><form class="plans-tool-form" data-goal-form><label for="goal-title">هدف جديد</label><input id="goal-title" maxlength="120" required placeholder="مثلاً: نخطط لأول رحلة معاً"><label for="goal-details">تفاصيل (اختياري)</label><textarea id="goal-details" maxlength="500" placeholder="ما الخطوات أو التفاصيل التي نريد تذكرها؟"></textarea><label for="goal-date">موعد مستهدف (اختياري)</label><input id="goal-date" type="date"><button class="plans-tool-primary" type="submit">إضافة إلى أهدافنا ♡</button><div class="plans-tool-feedback" data-feedback></div></form><div class="shared-goals-list">'+(goalItems.length?goalItems.map(g=>'<article class="shared-goal" data-goal-id="'+esc(g.id)+'"><div class="shared-goal-top"><h3>'+esc(g.title)+'</h3><span>'+ (g.progress===100?'✓':'♡')+'</span></div>'+(g.details?'<p>'+esc(g.details)+'</p>':'')+(g.target_date?'<time>الموعد المستهدف: '+esc(g.target_date)+'</time>':'')+'<div class="shared-goal-progress"><input type="range" min="0" max="100" step="5" value="'+Number(g.progress||0)+'" data-goal-progress aria-label="نسبة إنجاز '+esc(g.title)+'"><b>'+Number(g.progress||0)+'%</b></div><div class="shared-goal-actions"><button type="button" data-goal-delete>حذف الهدف</button></div></article>').join(""):'<div class="plan-tool-empty">لا توجد أهداف بعد. أضيفا أول هدف، ولو كان صغيراً ✨</div>')+'</div>';restoreDrafts(goalsContent,goalsDrafts);
     g$("[data-goal-form]").addEventListener("submit",async e=>{
-      e.preventDefault();const title=g$("#goal-title").value.trim(),details=g$("#goal-details").value.trim(),target_date=g$("#goal-date").value||null;if(!title)return;
+      e.preventDefault();const submitted=submittedDraftValues(e.currentTarget),title=g$("#goal-title").value.trim(),details=g$("#goal-details").value.trim(),target_date=g$("#goal-date").value||null;if(!title)return;
       const btn=g$("[data-goal-form] button");btn.disabled=true;setFeedback(goals,"جارٍ إضافة الهدف…");
       const {error}=await supa().from("ayfar_shared_goals").insert({title,details,target_date,created_by:currentUser.id});
-      btn.disabled=false;if(error){setFeedback(goals,"تعذر الحفظ: "+error.message);return;}await loadGoals();setFeedback(goals,"أُضيف الهدف إلى رحلتكما ♡");
+      btn.disabled=false;if(error){setFeedback(goals,"تعذر الحفظ: "+error.message);return;}markDraftsSubmitted(submitted);await loadGoals();setFeedback(goals,"أُضيف الهدف إلى رحلتكما ♡");
     });
   }
   async function openGoals(){
-    g$(".plans-tool-content").innerHTML='<div class="plan-tool-empty">نفتح قائمة أهدافكما…</div>';
+    stashPendingDrafts("goals",g$(".plans-tool-content"));g$(".plans-tool-content").innerHTML='<div class="plan-tool-empty">نفتح قائمة أهدافكما…</div>';
     try{await requireUser();await loadGoals();if(!goalsChannel)goalsChannel=supa().channel("ayfar-shared-goals-live").on("postgres_changes",{event:"*",schema:"public",table:"ayfar_shared_goals"},()=>loadGoals().catch(e=>setFeedback(goals,e.message))).subscribe();}
     catch(e){g$(".plans-tool-content").innerHTML='<div class="plan-tool-empty">'+esc(e.message)+'</div>';}
   }
@@ -168,8 +247,9 @@
   goals.addEventListener("change",async e=>{
     if(!e.target.matches("[data-goal-progress]"))return;
     const card=e.target.closest("[data-goal-id]");if(!card)return;
+    const submitted=submittedDraftValues(card);
     const {error}=await supa().from("ayfar_shared_goals").update({progress:Number(e.target.value)}).eq("id",card.dataset.goalId);
-    if(error){setFeedback(goals,"تعذر تحديث التقدم: "+error.message);return;}await loadGoals();setFeedback(goals,"تم تحديث تقدمكما ♡");
+    if(error){setFeedback(goals,"تعذر تحديث التقدم: "+error.message);return;}markDraftsSubmitted(submitted);await loadGoals();setFeedback(goals,"تم تحديث تقدمكما ♡");
   });
   goals.addEventListener("click",async e=>{
     const btn=e.target.closest("[data-goal-delete]");if(!btn)return;
