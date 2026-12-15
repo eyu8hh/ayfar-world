@@ -60,11 +60,93 @@
   function renderMusic(){
     return '<div class="routine-section-title"><h4>موسيقى عالمنا 🎧</h4><small>قوائم وأغانٍ نضيفها معاً</small></div><form class="routine-music-form" id="routine-music-form"><h4>أضف قائمة أو أغنية من YouTube</h4><p>ضع رابط قائمة تشغيل كاملة أو رابط أغنية. ستظهر للطرف الآخر ويمكنه تشغيلها من هنا.</p><label class="routine-field-label" for="routine-music-title">اسم القائمة / الأغنية</label><input class="routine-input" id="routine-music-title" maxlength="100" placeholder="مثلاً: أغاني الطريق أو أغنيتنا"><label class="routine-field-label" for="routine-music-url">رابط YouTube</label><input class="routine-input" id="routine-music-url" type="url" required placeholder="https://www.youtube.com/playlist?list=…"><label class="routine-field-label" for="routine-music-mood">أجواء القائمة</label><select class="routine-select" id="routine-music-mood"><option value="عام">متنوعة</option><option value="رومانسية">رومانسية ♡</option><option value="هادئة">هادئة 🌙</option><option value="حماسية">حماسية ⚡</option><option value="ذكريات">ذكرياتنا ✨</option><option value="للطريق">للطريق 🚗</option></select><div class="routine-actions"><button type="submit" '+(busy?"disabled":"")+'>أضف إلى موسيقانا ♡</button></div><div class="routine-feedback" id="routine-music-feedback" role="status" aria-live="polite"></div></form><div class="routine-music-list">'+(music.length?music.map(item=>'<article class="routine-music-item"><iframe loading="lazy" title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+(item.media_type==="playlist"?"videoseries?list=":"")+encodeURIComponent(item.youtube_id)+'" allow="accelerometer; encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="routine-music-copy"><div><b>'+esc(item.title)+'</b><small>'+(item.media_type==="playlist"?"قائمة تشغيل":"أغنية")+' · '+esc(item.mood||"متنوعة")+' · أضافها '+(item.added_by===user?.id?"أنت":(role==="ayoub"?"فرحتي":"أيوب"))+'</small></div><a href="https://www.youtube.com/'+(item.media_type==="playlist"?"playlist?list=":"watch?v=")+encodeURIComponent(item.youtube_id)+'" target="_blank" rel="noopener noreferrer">YouTube ↗</a></div><button class="routine-music-remove" type="button" data-routine-music-delete="'+esc(item.id)+'">إزالة من قائمتنا</button></article>').join(""):'<div class="routine-music-empty">لم نضف موسيقانا بعد.<br>ابدأ بأول قائمة تشغيل تحب أن تسمعها فرحتي معك. ♡</div>')+'</div><div class="routine-privacy-note">المشغل من YouTube الرسمي. لا يبدأ التشغيل تلقائياً، وقد يتطلب تسجيل الدخول أو الاتصال بالإنترنت حسب إعدادات YouTube.</div>';
   }
+
+  // Draft protection: Realtime/poll refreshes re-render this panel; never
+  // erase what is being typed here. Only fields actually edited (value
+  // differs from the server-rendered default) are captured with focus/caret
+  // and restored after the rebuild. Submitted values are marked consumed so
+  // a successful send is not revived as a draft in the cleared form.
+  const consumedDrafts=new Map();
+  let pendingDrafts=null;
+  function draftKey(el){
+    if(el.id)return "#"+el.id;
+    if(el.name)return (el.type==="checkbox"||el.type==="radio")?el.name+"="+el.value:el.name;
+    return null;
+  }
+  function draftFields(container){
+    return container?[...container.querySelectorAll("input,textarea,select")].filter(el=>draftKey(el)&&!["file","hidden","button","submit","reset","image"].includes(el.type)):[];
+  }
+  function isDirtyDraft(el){
+    if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
+    if(el.tagName==="SELECT"){const d=[...el.options].find(o=>o.defaultSelected)||el.options[0];return el.value!==(d?d.value:"");}
+    return el.value!==el.defaultValue;
+  }
+  function captureDrafts(container){
+    const snap={values:new Map(),focusKey:null,selectionStart:null,selectionEnd:null,selectionDirection:null};
+    for(const el of draftFields(container)){
+      const key=draftKey(el);
+      if(consumedDrafts.has(key)){
+        const consumed=consumedDrafts.get(key);consumedDrafts.delete(key);
+        if(consumed.checked!==undefined?el.checked===consumed.checked:el.value===consumed.value)continue;
+      }
+      if(isDirtyDraft(el))snap.values.set(key,el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+    }
+    const active=document.activeElement;
+    if(active&&container&&container.contains(active)&&draftKey(active)){
+      snap.focusKey=draftKey(active);
+      try{snap.selectionStart=active.selectionStart;snap.selectionEnd=active.selectionEnd;snap.selectionDirection=active.selectionDirection;}catch(_){}
+    }
+    return snap;
+  }
+  function restoreDrafts(container,snap){
+    if(!container||!snap)return;
+    for(const el of draftFields(container)){
+      const key=draftKey(el),saved=snap.values.get(key);
+      if(saved){
+        if(saved.checked!==undefined){if(el.checked!==saved.checked)el.checked=saved.checked;}
+        else if(el.value!==saved.value)el.value=saved.value;
+      }
+      if(key===snap.focusKey){
+        el.focus({preventScroll:true});
+        if(snap.selectionStart!==null){try{el.setSelectionRange(snap.selectionStart,snap.selectionEnd,snap.selectionDirection||"none");}catch(_){}}
+      }
+    }
+  }
+  // Snapshot the exact values being sent, so typing that continues while
+  // the request is in flight is not mistaken for the submitted draft.
+  function submittedDraftValues(container){
+    const values=new Map();
+    for(const el of draftFields(container))values.set(draftKey(el),el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+    return values;
+  }
+  function markDraftsSubmitted(container){
+    const values=container instanceof Map?container:submittedDraftValues(container);
+    for(const [key,value] of values)consumedDrafts.set(key,value);
+  }
+  // The load-error placeholder wipes the panel; stash the draft so the next
+  // successful render can restore it.
+  function stashPendingDrafts(container){
+    const snap=captureDrafts(container);
+    if(snap.values.size||snap.focusKey||!pendingDrafts)pendingDrafts=snap;
+  }
+  function takePendingDrafts(snap){
+    const pending=pendingDrafts;pendingDrafts=null;
+    if(pending){
+      for(const [key,value] of pending.values)if(!snap.values.has(key))snap.values.set(key,value);
+      if(!snap.focusKey&&pending.focusKey){snap.focusKey=pending.focusKey;snap.selectionStart=pending.selectionStart;snap.selectionEnd=pending.selectionEnd;snap.selectionDirection=pending.selectionDirection;}
+    }
+    return snap;
+  }
   function render(){
-    if(!root())return;
-    const saved={note:$("#routine-note")?.value,custom:$("#routine-custom-activity")?.value,duration:$("#routine-duration")?.value,visibility:$("#routine-visibility")?.value,shareMood:$("#routine-share-mood")?.checked};
-    root().innerHTML='<div class="routine-workspace"><div class="routine-tabs"><button type="button" data-routine-tab="now" class="'+(activeTab==="now"?"active":"")+'">روتيننا الآن</button><button type="button" data-routine-tab="music" class="'+(activeTab==="music"?"active":"")+'">موسيقى عالمنا ♫</button></div>'+(activeTab==="now"?renderNow():renderMusic())+'</div>';
-    if(activeTab==="now"){if(saved.note!==undefined)$("#routine-note").value=saved.note;if(saved.custom!==undefined)$("#routine-custom-activity").value=saved.custom;if(saved.duration!==undefined)$("#routine-duration").value=saved.duration;if(saved.visibility!==undefined)$("#routine-visibility").value=saved.visibility;if(saved.shareMood!==undefined)$("#routine-share-mood").checked=saved.shareMood;}
+    const el=root();if(!el)return;
+    const drafts=takePendingDrafts(captureDrafts(el));
+    el.innerHTML='<div class="routine-workspace"><div class="routine-tabs"><button type="button" data-routine-tab="now" class="'+(activeTab==="now"?"active":"")+'">روتيننا الآن</button><button type="button" data-routine-tab="music" class="'+(activeTab==="music"?"active":"")+'">موسيقى عالمنا ♫</button></div>'+(activeTab==="now"?renderNow():renderMusic())+'</div>';
+    restoreDrafts(el,drafts);
+    // Fields from the other tab are absent in this render; keep their draft
+    // pending so switching back restores it instead of losing the typing.
+    const present=new Set(draftFields(el).map(draftKey));
+    const leftover={values:new Map([...drafts.values].filter(([key])=>!present.has(key))),focusKey:present.has(drafts.focusKey)?null:drafts.focusKey,selectionStart:drafts.selectionStart,selectionEnd:drafts.selectionEnd,selectionDirection:drafts.selectionDirection};
+    if(leftover.values.size||leftover.focusKey)pendingDrafts=leftover;
   }
   async function loadAll(){
     if(!user||!supa())return;
@@ -76,7 +158,7 @@
     if(token!==loadToken)return;
     if(s.error||m.error){
       const msg=(s.error?.message||m.error?.message||"تعذر تحميل المساحة");
-      if(root())root().innerHTML='<div class="routine-empty">تعذر تحميل روتيننا وموسيقانا.<br>'+esc(msg)+'<br>تأكد من تشغيل ترحيل قاعدة البيانات أولاً.</div>';
+      if(root()){stashPendingDrafts(root());root().innerHTML='<div class="routine-empty">تعذر تحميل روتيننا وموسيقانا.<br>'+esc(msg)+'<br>تأكد من تشغيل ترحيل قاعدة البيانات أولاً.</div>';}
       return;
     }
     statuses=s.data||[];
@@ -87,7 +169,7 @@
   async function saveStatus(){
     if(busy||!user)return;
     const customActivity=$("#routine-custom-activity")?.value.trim()||"",activity=customActivity?["custom","✍️",customActivity]:activityById(draftActivity),duration=Number($("#routine-duration")?.value||0),visibility=$("#routine-visibility")?.value||"shared";
-    busy=true;render();const feedback=$("#routine-feedback");if(feedback)feedback.textContent="جارٍ حفظ حالتك…";
+    const submitted=submittedDraftValues($("#routine-status-form"));busy=true;render();const feedback=$("#routine-feedback");if(feedback)feedback.textContent="جارٍ حفظ حالتك…";
     const {error}=await supa().rpc("ayfar_save_routine_status",{
       p_activity_key:activity[0],
       p_activity_label:activity[2],
@@ -100,10 +182,12 @@
     });
     busy=false;
     if(error){render();const f=$("#routine-feedback");if(f)f.textContent="تعذر الحفظ: "+error.message;return;}
+    markDraftsSubmitted(submitted);
     await loadAll();
   }
   async function finishStatus(){
     if(busy||!user)return;
+    const submitted=submittedDraftValues($("#routine-status-form"));
     busy=true;
     const {error}=await supa().rpc("ayfar_save_routine_status",{
       p_activity_key:"available",
@@ -117,6 +201,7 @@
     });
     busy=false;
     if(error){const f=$("#routine-feedback");if(f)f.textContent="تعذر تحديث الحالة: "+error.message;return;}
+    markDraftsSubmitted(submitted);
     await loadAll();
   }
   async function addMusic(){
@@ -124,10 +209,11 @@
     const url=$("#routine-music-url")?.value||"",parsed=parseYoutube(url),title=$("#routine-music-title")?.value.trim(),mood=$("#routine-music-mood")?.value||"عام";
     const feedback=$("#routine-music-feedback");
     if(!parsed){if(feedback)feedback.textContent="الرابط غير صالح. استخدم رابط قائمة تشغيل أو فيديو من YouTube.";return;}
-    busy=true;render();const f=$("#routine-music-feedback");if(f)f.textContent="نضيفها إلى موسيقانا…";
+    const submitted=submittedDraftValues($("#routine-music-form"));busy=true;render();const f=$("#routine-music-feedback");if(f)f.textContent="نضيفها إلى موسيقانا…";
     const {error}=await supa().from("ayfar_shared_music").insert({title:title|| (parsed.media_type==="playlist"?"قائمة موسيقية مشتركة":"أغنية من عالمنا"),youtube_url:url.trim(),youtube_id:parsed.youtube_id,media_type:parsed.media_type,mood,added_by:user.id});
     busy=false;
     if(error){render();const feedbackNow=$("#routine-music-feedback");if(feedbackNow)feedbackNow.textContent="تعذر إضافة الرابط: "+error.message;return;}
+    markDraftsSubmitted(submitted);
     await loadAll();
     activeTab="music";render();
   }

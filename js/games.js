@@ -39,20 +39,82 @@ async function ensureQuestionBank(){
  })();
  try{await questionBankLoadPromise;}catch(error){questionBankLoadPromise=null;throw error;}
 }
-let room=null,role=null,uid=null,channel=null,poll=null,clock=null,speedExpiryPending=false,aiNextPending=false,aiStatusPoll=null,aiStatusBusy=false,serverClockOffsetMs=0;let chatOpen=false,chatSending=false,chatDraft="",chatShouldFocus=false;let challengeChannel=null,challengePoll=null,incomingChallenge=null,outgoingChallenge=null,challengeBusy=false;
+let room=null,role=null,uid=null,channel=null,poll=null,roomRefreshBusy=false,roomRefreshQueued=false,lastPointTotals=null,clock=null,speedExpiryPending=false,aiNextPending=false,aiStatusPoll=null,aiStatusBusy=false,serverClockOffsetMs=0;let chatOpen=false,chatSending=false,chatDraft="",chatShouldFocus=false;let challengeChannel=null,challengePoll=null,incomingChallenge=null,outgoingChallenge=null,challengeBusy=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const canonicalRole=p=>["farahati","farhati"].includes(String(p||"").toLowerCase())?"farahati":"ayoub";
 const other=p=>canonicalRole(p)==="ayoub"?"farahati":"ayoub",label=p=>p==="ayoub"?"أيوب 🌙":"فرحتي 🌸";
 const norm=v=>String(v??"").normalize("NFKC").replace(/[ًٌٍَُِّْـٰ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)>=0?"٠١٢٣٤٥٦٧٨٩".indexOf(d):"۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\s+/g," ").trim().toLocaleLowerCase("ar");
-function show(html){$("#home").classList.add("hidden");$("#page").classList.remove("hidden");$("#pagebody").innerHTML=html}
+
+// Draft protection: a re-render triggered by the partner (Realtime/poll) must
+// never erase what is being typed here. Only fields the user actually edited
+// (value differs from the server-rendered default) are captured, together
+// with focus and caret, then restored after the rebuild. Values confirmed as
+// submitted are marked consumed so a successful send is not revived as a draft.
+const consumedDrafts=new Map();
+function draftKey(el){
+ if(el.id)return "#"+el.id;
+ if(el.name)return (el.type==="checkbox"||el.type==="radio")?el.name+"="+el.value:el.name;
+ return null;
+}
+function draftFields(container){
+ return container?[...container.querySelectorAll("input,textarea,select")].filter(el=>draftKey(el)&&!["file","hidden","button","submit","reset","image"].includes(el.type)):[];
+}
+function isDirtyDraft(el){
+ if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
+ if(el.tagName==="SELECT"){const d=[...el.options].find(o=>o.defaultSelected)||el.options[0];return el.value!==(d?d.value:"");}
+ return el.value!==el.defaultValue;
+}
+function captureDrafts(container){
+ const snap={values:new Map(),focusKey:null,selectionStart:null,selectionEnd:null,selectionDirection:null};
+ for(const el of draftFields(container)){
+  const key=draftKey(el);
+  if(consumedDrafts.has(key)){
+   const consumed=consumedDrafts.get(key);consumedDrafts.delete(key);
+   if(consumed.checked!==undefined?el.checked===consumed.checked:el.value===consumed.value)continue;
+  }
+  if(isDirtyDraft(el))snap.values.set(key,el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+ }
+ const active=document.activeElement;
+ if(active&&container&&container.contains(active)&&draftKey(active)){
+  snap.focusKey=draftKey(active);
+  try{snap.selectionStart=active.selectionStart;snap.selectionEnd=active.selectionEnd;snap.selectionDirection=active.selectionDirection;}catch(_){}
+ }
+ return snap;
+}
+function restoreDrafts(container,snap){
+ if(!container||!snap)return;
+ for(const el of draftFields(container)){
+  const key=draftKey(el),saved=snap.values.get(key);
+  if(saved){
+   if(saved.checked!==undefined){if(el.checked!==saved.checked)el.checked=saved.checked;}
+   else if(el.value!==saved.value)el.value=saved.value;
+  }
+  if(key===snap.focusKey){
+   el.focus({preventScroll:true});
+   if(snap.selectionStart!==null){try{el.setSelectionRange(snap.selectionStart,snap.selectionEnd,snap.selectionDirection||"none");}catch(_){}}
+  }
+ }
+}
+// Snapshot the exact values being sent, so typing that continues while
+// the request is in flight is not mistaken for the submitted draft.
+function submittedDraftValues(container){
+ const values=new Map();
+ for(const el of draftFields(container))values.set(draftKey(el),el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+ return values;
+}
+function markDraftsSubmitted(container){
+ const values=container instanceof Map?container:submittedDraftValues(container);
+ for(const [key,value] of values)consumedDrafts.set(key,value);
+}
+function show(html){const body=$("#pagebody"),drafts=captureDrafts(body);$("#home").classList.add("hidden");$("#page").classList.remove("hidden");body.innerHTML=html;restoreDrafts(body,drafts)}
 function toast(t){const x=$("#toast");if(x){x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),2200)}}
 async function currentUser(){const {data,error}=await client().auth.getUser();if(error||!data.user)throw Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");uid=data.user.id}
 async function rpc(n,a){const {data,error}=await client().rpc(n,a);if(error)throw error;return data}
 function shuffleOrder(n){const order=Array.from({length:n},(_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}return order}
 function questionIndex(s,key,len){const order=s.questionOrder?.[key];return order?.length?order[(s.round-1)%order.length]:(s.round-1)%len}
-function normalizeParticipantKeys(state){if(!state||typeof state!=="object")return state;const move=(obj)=>{if(!obj||typeof obj!=="object")return;if(Object.prototype.hasOwnProperty.call(obj,"farhati")){if(!Object.prototype.hasOwnProperty.call(obj,"farahati"))obj.farahati=obj.farhati;delete obj.farhati;}};for(const key of ["scores","answers","truthAnswers","guesses","truthChoice","aiSubmitted","whoSubmitted","whoJudgments"])move(state[key]);if(Array.isArray(state.chatMessages))state.chatMessages.forEach(m=>{if(m?.sender==="farhati")m.sender="farahati"});return state}
+function normalizeParticipantKeys(state){if(!state||typeof state!=="object")return state;const move=(obj)=>{if(!obj||typeof obj!=="object")return;if(Object.prototype.hasOwnProperty.call(obj,"farhati")){if(!Object.prototype.hasOwnProperty.call(obj,"farahati"))obj.farahati=obj.farhati;delete obj.farhati;}};for(const key of ["scores","answers","truthAnswers","guesses","truthChoice","aiSubmitted","aiResults","bankResult","whoSubmitted","whoJudgments"])move(state[key]);if(!state.scores||typeof state.scores!=="object")state.scores={ayoub:0,farahati:0};if(!state.answers||typeof state.answers!=="object")state.answers={};if(Array.isArray(state.chatMessages))state.chatMessages.forEach(m=>{if(m?.sender==="farhati")m.sender="farahati"});return state}
 function fresh(key){const sizes={...Object.fromEntries(Object.keys(prompts).map(k=>[k,prompts[k].length])),...Object.fromEntries(["flags"].map(k=>[k,window.AYFAR_KNOWLEDGE?.[k]?.length||0]))};for(const [k,list] of Object.entries(quizBanks))sizes[k]=list.length;const questionOrder={};for(const [k,n] of Object.entries(sizes))if(n)questionOrder[k]=shuffleOrder(n);return {key,phase:"ready",round:0,total:key==="thisorthat"||key==="predict"||key==="compatibility"||key==="riddles"||key==="flags"||key==="geography"||key==="mixed"?10:5,scores:{ayoub:0,farahati:0},answers:{},history:[],turn:"ayoub",questionIndex:0,questionOrder,scoredRound:0,found:[],diffIndex:Math.floor(Math.random()*12)}}
-const ROOM_KEY="ayfar_active_room_v1",LAST_GAME_KEY="ayfar_last_game_v1";function rememberGame(key,id){try{localStorage.setItem(LAST_GAME_KEY,JSON.stringify({key,id,at:Date.now()}))}catch(_){}}function cleanup(){chatOpen=false;chatSending=false;chatDraft="";if(channel)client().removeChannel(channel);channel=null;if(poll)clearInterval(poll);poll=null;if(clock)clearInterval(clock);clock=null;if(aiStatusPoll)clearInterval(aiStatusPoll);aiStatusPoll=null;aiStatusBusy=false;speedExpiryPending=false;room=null;try{localStorage.removeItem(ROOM_KEY)}catch(_){}}
+const ROOM_KEY="ayfar_active_room_v1",LAST_GAME_KEY="ayfar_last_game_v1";function rememberGame(key,id){try{localStorage.setItem(LAST_GAME_KEY,JSON.stringify({key,id,at:Date.now()}))}catch(_){}}function cleanup(){chatOpen=false;chatSending=false;chatDraft="";if(channel)client().removeChannel(channel);channel=null;if(poll)clearInterval(poll);poll=null;if(clock)clearInterval(clock);clock=null;if(aiStatusPoll)clearInterval(aiStatusPoll);aiStatusPoll=null;aiStatusBusy=false;speedExpiryPending=false;room=null;roomRefreshQueued=false;try{localStorage.removeItem(ROOM_KEY)}catch(_){}}
 async function leaveCurrentGame(){if(room&&room.state?.phase!=="finished"){try{localStorage.removeItem(ROOM_KEY);}catch(_){}cleanup();location.reload();return;}cleanup();location.reload();}
 function challengeGameName(challenge){return challenge?.state?.aiQuiz?"المسابقة الذكية":names[typeof challenge==="string"?challenge:challenge?.game_key]||"لعبتنا الخاصة";}
 function showChallengeWaiting(c){
@@ -124,9 +186,7 @@ document.addEventListener("visibilitychange",()=>{
  if(room){
   const roomId=room.id;
   watch();
-  client().rpc("ayfar_game_get",{p_game_id:roomId}).then(({data,error})=>{
-   if(!error&&data&&room?.id===roomId&&data.id===roomId&&Number(data.version)>Number(room.version)){room=data;render();}
-  }).catch(()=>{});
+  refreshRoom(roomId);
  }
  if(uid){
   refreshChallenges();
@@ -149,26 +209,11 @@ async function createChallenge(key,state){
  }
 }
 async function start(key){try{if(BANK_GAME_KEYS.has(key))await ensureQuestionBank();await createChallenge(key,fresh(key));}catch(e){toast(e.message||"تعذر تجهيز اللعبة");}}
-function buildLocalAiQuestions(settings){
- const requested=settings?.categories||["ثقافة عامة","علوم","تاريخ","جغرافيا","سينما","ألغاز"];
- const categoryMap={"ثقافة عامة":["ثقافة عامة"],"علوم":["العلوم والطبيعة"],"تاريخ":["التاريخ والحضارات"],"جغرافيا":["الجغرافيا والدول والعواصم"],"سينما":["السينما والأفلام والمسلسلات"],"ألغاز":["الألغاز والمنطق والذكاء"]};
- const bank=sourceBank.filter(q=>q&&Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(q.correctAnswer)&&q.options[q.correctAnswer]);
- const pool=[];
- for(const cat of requested){
-  let matches=bank.filter(q=>(categoryMap[cat]||[]).includes(q.category));
-  if(settings?.difficulty&&settings.difficulty!=="متنوع")matches=matches.filter(q=>q.difficulty===settings.difficulty);
-  matches.forEach(q=>pool.push({...q,quizCategory:cat}));
- }
- const unique=[...new Map(pool.map(q=>[q.id,q])).values()];
- for(let i=unique.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[unique[i],unique[j]]=[unique[j],unique[i]];}
- const chosen=unique.slice(0,15);
- if(chosen.length<15)throw Error("بنك الأسئلة لا يحتوي على 15 سؤالاً كافياً من التصنيفات المختارة. اختر تصنيفات إضافية.");
- return chosen.map(q=>({question:q.question,answer:q.options[q.correctAnswer],explanation:q.explanation||"",category:q.quizCategory,difficulty:q.difficulty||"متوسط",options:q.options.slice(0,4)}));
-}
 async function startAiQuiz(){
+ // The server owns the questions and their answers; the client neither needs
+ // a local correctAnswer nor sends model answers (localQuestions) anywhere.
  const settings={categories:["ثقافة عامة","علوم","تاريخ","جغرافيا","سينما","ألغاز"],difficulty:"متنوع",count:15};
- let localQuestions;try{localQuestions=buildLocalAiQuestions(settings);}catch(e){toast(e.message);return;}
- const state={...fresh("riddles"),total:15,aiQuiz:true,aiQuizSettings:settings,aiLocalQuestions:localQuestions};
+ const state={...fresh("riddles"),total:15,aiQuiz:true,aiQuizSettings:settings};
  await createChallenge("riddles",state);
 }
 async function acceptChallenge(id){
@@ -198,23 +243,59 @@ async function cancelChallenge(){
  try{localStorage.removeItem("ayfar_pending_challenge_v1")}catch(_){}
  outgoingChallenge=null;location.reload();
 }
+function parsePointTotals(data){
+ // Tolerate the shapes a totals RPC may return: one row/object with named
+ // totals, or one row per participant. Returns null when unrecognised so the
+ // caller can fall back to summing finished matches locally.
+ const first=Array.isArray(data)?data[0]:data;
+ const row=(first&&typeof first==="object"&&(first.totals||first.points)&&typeof (first.totals||first.points)==="object")?(first.totals||first.points):first;
+ if(!row||typeof row!=="object")return null;
+ const pick=(...keys)=>{for(const k of keys){if(row[k]!==undefined&&row[k]!==null&&Number.isFinite(Number(row[k])))return Math.max(0,Number(row[k]));}return null;};
+ let ayoub=pick("ayoub","ayoub_points","ayoubPoints","points_ayoub");
+ let farahati=pick("farahati","farhati","farahati_points","farhati_points","farahatiPoints","farhatiPoints","points_farahati","points_farhati");
+ if((ayoub===null||farahati===null)&&Array.isArray(data)){
+  for(const r of data){
+   const who=String(r?.role||r?.player||r?.participant||"").toLowerCase();
+   const v=Number(r?.points??r?.total??r?.score);
+   if(!Number.isFinite(v))continue;
+   if(who==="ayoub"&&ayoub===null)ayoub=Math.max(0,v);
+   if((who==="farahati"||who==="farhati")&&farahati===null)farahati=Math.max(0,v);
+  }
+ }
+ if(ayoub===null||farahati===null)return null;
+ return {ayoub,farahati,matches:Number(row.matches??row.match_count??0)||0};
+}
 async function loadPointTotals(){
  const nodes={ayoub:$("#ap"),farahati:$("#fp"),shared:$("#sp")};
  if(!nodes.ayoub||!nodes.farahati||!nodes.shared)return;
- Object.values(nodes).forEach(node=>{node.textContent="…";node.setAttribute("aria-busy","true");});
+ // Keep the last known totals on screen while refreshing; only show the
+ // placeholder when nothing has loaded yet.
+ if(!lastPointTotals)Object.values(nodes).forEach(node=>{node.textContent="…";node.setAttribute("aria-busy","true");});
  try{
   await currentUser();
-  const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["finished"],p_limit:50});
-  if(error)throw error;
-  const totals={ayoub:0,farahati:0,matches:0};
-  for(const row of Array.isArray(data)?data:[]){
-   const state=row?.state||{};
-   if(row?.status!=="finished"||state.phase!=="finished"||state.endedEarly===true)continue;
-   const a=Number(state.scores?.ayoub),f=Number(state.scores?.farahati);
-   totals.ayoub+=Number.isFinite(a)&&a>0?a:0;
-   totals.farahati+=Number.isFinite(f)&&f>0?f:0;
-   totals.matches++;
+  let totals=null;
+  try{
+   const {data,error}=await client().rpc("ayfar_points_totals");
+   if(error)throw error;
+   totals=parsePointTotals(data);
+   if(!totals)throw Error("Unexpected ayfar_points_totals result shape");
+  }catch(rpcError){
+   // RPC not deployed yet (or failed): fall back to summing the latest
+   // finished matches. Scoring rules are unchanged either way.
+   console.warn("AYFAR points RPC unavailable, falling back to finished matches:",rpcError?.message||rpcError);
+   const {data,error}=await client().rpc("ayfar_games_for_current_user",{p_statuses:["finished"],p_limit:50});
+   if(error)throw error;
+   totals={ayoub:0,farahati:0,matches:0};
+   for(const row of Array.isArray(data)?data:[]){
+    const state=row?.state||{};
+    if(row?.status!=="finished"||state.phase!=="finished"||state.endedEarly===true)continue;
+    const a=Number(state.scores?.ayoub),f=Number(state.scores?.farahati);
+    totals.ayoub+=Number.isFinite(a)&&a>0?a:0;
+    totals.farahati+=Number.isFinite(f)&&f>0?f:0;
+    totals.matches++;
+   }
   }
+  lastPointTotals=totals;
   const format=value=>new Intl.NumberFormat("ar-MA",{maximumFractionDigits:0}).format(value);
   nodes.ayoub.textContent=format(totals.ayoub);
   nodes.farahati.textContent=format(totals.farahati);
@@ -223,8 +304,12 @@ async function loadPointTotals(){
   return totals;
  }catch(error){
   console.warn("AYFAR points summary:",error);
-  Object.values(nodes).forEach(node=>{node.textContent="—";node.removeAttribute("aria-busy");node.dataset.pointsStatus="error";node.title="تعذر تحميل النقاط؛ تحقق من الاتصال وأعد المحاولة";});
-  return null;
+  if(lastPointTotals){
+   Object.values(nodes).forEach(node=>{node.removeAttribute("aria-busy");node.dataset.pointsStatus="loaded";node.title="آخر نقاط معروفة؛ تعذر تحديثها الآن، تحقق من الاتصال";});
+  }else{
+   Object.values(nodes).forEach(node=>{node.textContent="—";node.removeAttribute("aria-busy");node.dataset.pointsStatus="error";node.title="تعذر تحميل النقاط؛ تحقق من الاتصال وأعد المحاولة";});
+  }
+  return lastPointTotals;
  }
 }
 async function loadOpenGames(){
@@ -294,6 +379,26 @@ async function stopSavedGame(id){
  }catch(e){toast(e.message||"تعذر إيقاف المباراة");}
 }
 async function restore(){try{const id=localStorage.getItem(ROOM_KEY);if(!id)return;await currentUser();const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:id});if(error)throw error;if(!data){localStorage.removeItem(ROOM_KEY);return}if(BANK_GAME_KEYS.has(data.game_key))await ensureQuestionBank();room=data;role=canonicalRole(window.WorldStore.get().active);watch();render()}catch(e){console.warn("AYFAR game restore:",e);toast("تعذر استعادة المباراة. تحقق من الاتصال ثم حدّث الصفحة.")}}
+async function refreshRoom(roomId){
+ // Single-flight fetch of the authoritative row, shared by Realtime events,
+ // the fallback poll and tab-visibility returns. Re-renders only on a newer
+ // version, and render()/show() protect in-progress typing.
+ if(roomRefreshBusy){roomRefreshQueued=true;return;}
+ roomRefreshBusy=true;
+ try{
+  do{
+   roomRefreshQueued=false;
+   if(document.hidden||!room||room.id!==roomId)break;
+   const startedAt=Date.now();
+   const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
+   const endedAt=Date.now();
+   if(error||!data||room?.id!==roomId||data.id!==roomId)break;
+   if(data.game_key==="speed"&&data.state?.deadlineAt)observeServerTime(data,startedAt,endedAt);
+   if(Number(data.version)>Number(room.version)){room=data;render();}
+  }while(roomRefreshQueued);
+ }catch(e){console.warn("AYFAR room refresh:",e);}
+ finally{roomRefreshBusy=false;}
+}
 function watch(){
  if(!room)return;
  const roomId=room.id;
@@ -301,15 +406,20 @@ function watch(){
  if(poll)clearInterval(poll);
  poll=null;
  if(document.hidden)return;
- poll=setInterval(async()=>{
-  if(document.hidden||!room||room.id!==roomId)return;
-  const startedAt=Date.now();
-  const {data,error}=await client().rpc("ayfar_game_get",{p_game_id:roomId});
-  const endedAt=Date.now();
-  if(error||!data||room?.id!==roomId||data.id!==roomId)return;
-  if(data.game_key==="speed"&&data.state?.deadlineAt)observeServerTime(data,startedAt,endedAt);
-  if(Number(data.version)>Number(room.version)){room=data;render();}
- },3500);
+ // Realtime first, filtered to this match only; the poll below stays as a
+ // slower fallback for dropped sockets or missed events. Switching matches
+ // or leaving (cleanup) removes the previous subscription above.
+ try{
+  channel=client().channel("ayfar-game-"+roomId)
+   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"ayfar_games",filter:"id=eq."+roomId},payload=>{
+    if(!room||room.id!==roomId)return;
+    const next=payload?.new;
+    if(next&&Number(next.version)<=Number(room.version))return;
+    refreshRoom(roomId);
+   })
+   .subscribe();
+ }catch(e){console.warn("AYFAR game realtime unavailable, polling only:",e);channel=null;}
+ poll=setInterval(()=>refreshRoom(roomId),12000);
 }
 function observeServerTime(row,startedAt,endedAt){const stamp=Date.parse(row?.updated_at);if(!Number.isFinite(stamp))return;const estimate=stamp-((startedAt+endedAt)/2);if(!Number.isFinite(serverClockOffsetMs)||serverClockOffsetMs===0||Math.abs(estimate-serverClockOffsetMs)<2500)serverClockOffsetMs=estimate;}
 
@@ -447,7 +557,7 @@ async function syncAiQuizStatus(){
  }catch(e){console.warn("AYFAR AI quiz status:",e)}finally{aiStatusBusy=false}
 }
 function render(){if(clock){clearInterval(clock);clock=null;}if(!room)return;const s=normalizeParticipantKeys(room.state||fresh(room.game_key)),key=room.game_key;room.state=s;if(s.aiQuiz&&s.aiQuizSession&&s.phase==="play"){if(!aiStatusPoll)aiStatusPoll=setInterval(syncAiQuizStatus,2500);}else if(aiStatusPoll){clearInterval(aiStatusPoll);aiStatusPoll=null;}if(room.status==="waiting"){shell('<h2>'+esc(names[key])+'</h2><p>هذه مباراة قديمة أُنشئت بنظام رمز الدعوة السابق.</p><p class="notice">ابدأ تحدياً جديداً من الصفحة الرئيسية بالطريقة الجديدة.</p><button type="button" class="primary" id="exit">العودة إلى الألعاب</button>');$("#exit").onclick=leaveCurrentGame;return}
-if(s.phase==="ready"){shell('<h2>'+esc(names[key])+'</h2><p>اتصلتما بنجاح! كل واحد يلعب من هاتفه.</p><div class="score-strip"><span>🌙 '+s.scores.ayoub+'</span><span>🌸 '+s.scores.farahati+'</span></div>'+'<button type="button" class="primary" id="begin">ابدأ اللعب ♡</button>'+'<button type="button" class="secondary-action" id="exit">إيقاف مؤقت والعودة</button>');$("#begin")?.addEventListener("click",async()=>{if(s.phase!=="ready")return;if(s.aiQuiz){try{const {data,error}=await client().functions.invoke("ayfar-ai-quiz",{body:{action:"create",gameId:room.id,categories:s.aiQuizSettings.categories,difficulty:s.aiQuizSettings.difficulty,localQuestions:s.aiLocalQuestions}});if(error)throw error;if(data?.error)throw Error(data.error);await save(x=>{x.phase=data.status==="finished"?"finished":"play";x.round=Number(data.index||0)+1;x.aiQuizSession=data.sessionId;x.aiQuestion=data.question;x.aiOptions=data.options||[];x.aiIndex=Number(data.index||0);x.aiCategory=data.category;x.aiDifficulty=data.difficulty;x.aiSubmitted={...(data.submissions||{})};x.aiResults=data.results||null;if(data.results&&x.aiScoredIndex!==data.index){x.scores.ayoub+=Number(data.results.ayoub?.points||0);x.scores.farahati+=Number(data.results.farahati?.points||0);x.aiScoredIndex=data.index;}});}catch(e){toast(e.message||"تعذر إنشاء الأسئلة الذكية")}return;}if(SERVER_BANK_GAME_KEYS.has(key)){await bankAction("ayfar_game_bank_start");return;}await gameAction("start");});$("#exit").onclick=leaveCurrentGame;return}
+if(s.phase==="ready"){shell('<h2>'+esc(names[key])+'</h2><p>اتصلتما بنجاح! كل واحد يلعب من هاتفه.</p><div class="score-strip"><span>🌙 '+s.scores.ayoub+'</span><span>🌸 '+s.scores.farahati+'</span></div>'+'<button type="button" class="primary" id="begin">ابدأ اللعب ♡</button>'+'<button type="button" class="secondary-action" id="exit">إيقاف مؤقت والعودة</button>');$("#begin")?.addEventListener("click",async()=>{if(s.phase!=="ready")return;if(s.aiQuiz){try{const {data,error}=await client().functions.invoke("ayfar-ai-quiz",{body:{action:"create",gameId:room.id,categories:s.aiQuizSettings.categories,difficulty:s.aiQuizSettings.difficulty}});if(error)throw error;if(data?.error)throw Error(data.error);await save(x=>{x.phase=data.status==="finished"?"finished":"play";x.round=Number(data.index||0)+1;x.aiQuizSession=data.sessionId;x.aiQuestion=data.question;x.aiOptions=data.options||[];x.aiIndex=Number(data.index||0);x.aiCategory=data.category;x.aiDifficulty=data.difficulty;x.aiSubmitted={...(data.submissions||{})};x.aiResults=data.results||null;if(data.results&&x.aiScoredIndex!==data.index){x.scores.ayoub+=Number(data.results.ayoub?.points||0);x.scores.farahati+=Number(data.results.farahati?.points||0);x.aiScoredIndex=data.index;}});}catch(e){toast(e.message||"تعذر إنشاء الأسئلة الذكية")}return;}if(SERVER_BANK_GAME_KEYS.has(key)){await bankAction("ayfar_game_bank_start");return;}await gameAction("start");});$("#exit").onclick=leaveCurrentGame;return}
 if(s.phase==="finished"){
  const ayoub=Number(s.scores?.ayoub||0),farahati=Number(s.scores?.farahati||0);
  const winner=ayoub>farahati?"أيوب 🌙":farahati>ayoub?"فرحتي 🌸":"تعادل جميل ♡";
@@ -469,7 +579,7 @@ if(key==="flags"){
  if(!entry){html+='<p class="notice">تعذر تحميل بنك الأعلام.</p>';}
  else{html+='<div class="question-card">ما الدولة التي ينتمي إليها هذا العلم؟</div><img class="flag-question" src="https://flagcdn.com/w320/'+esc(entry.code)+'.png" alt="علم دولة" loading="lazy"><div class="knowledge-options">'+entry.options.map(v=>'<button type="button" class="secondary-action knowledge-option" data-knowledge-answer="'+esc(v)+'" '+(submitted?'disabled':'')+'>'+esc(v)+'</button>').join("")+'</div>'+(submitted?'<p class="notice">تم تثبيت اختيارك. بانتظار الطرف الآخر…</p>':"")+(both?bankResultMarkup(s,"العلم التالي"):"");}
 }
-if(key==="riddles"){if(s.aiQuiz){html+='<p>السؤال '+(s.aiIndex+1)+' من 15 · '+esc(s.aiCategory||"ثقافة عامة")+' · مستوى '+esc(s.aiDifficulty||"متنوع")+'</p><div class="question-card">'+esc(s.aiQuestion||"يتم تحضير السؤال…")+'</div>'+(s.aiResults?'<div class="question-card"><b>الإجابة الصحيحة:</b> '+esc(s.aiResults.correctAnswer)+'<p>'+esc(s.aiResults.explanation)+'</p><p>أيوب: '+esc(s.aiResults.ayoub.feedback)+' · '+s.aiResults.ayoub.points+' نقطة</p><p>فرحتي: '+esc(s.aiResults.farahati.feedback)+' · '+s.aiResults.farahati.points+' نقطة</p></div>'+(role==="ayoub"?'<button type="button" class="primary" id="ai-next">السؤال التالي</button>':'<p class="notice">بانتظار أيوب للانتقال إلى السؤال التالي…</p>'):(s.aiSubmitted?.[role]?'<p class="notice">تم تسجيل إجابتك. بانتظار الطرف الآخر…</p>':(s.aiOptions?.length?'<div class="knowledge-options">'+s.aiOptions.map(v=>'<button type="button" class="secondary-action ai-option" data-ai-answer="'+esc(v)+'">'+esc(v)+'</button>').join("")+'</div>':'<input id="answer" class="text" maxlength="240" placeholder="اكتب إجابتك"><button type="button" class="primary" id="submit">إرسال الإجابة</button>')))}else{const list=quizBanks.riddles||[],item=list[questionIndex(s,"riddles",list.length||1)];if(!item){html+='<p class="notice">تعذر تحميل بنك الألغاز.</p>';}else{html+='<p class="eyebrow">'+esc(item.difficulty)+'</p><div class="question-card">'+esc(item.question)+'</div><div class="knowledge-options">'+item.options.map((v,i)=>'<button type="button" class="secondary-action bank-option" data-bank-answer="'+esc(v)+'" '+(submitted||(key==="speed"&&!s.deadlineAt)?'disabled':'')+'>'+String.fromCharCode(65+i)+' · '+esc(v)+'</button>').join("")+'</div>'+(submitted?'<p class="notice">تم تثبيت اختيارك. بانتظار الطرف الآخر…</p>':"")+(both?bankResultMarkup(s,"اللغز التالي"):"");}}}else if(["mixed","speed","geography"].includes(key)){const list=quizBanks[key]||[],item=list[questionIndex(s,key,list.length||1)];if(!item){html+='<p class="notice">تعذر تحميل بنك الأسئلة. حدّث الصفحة وحاول مجدداً.</p>';}else{html+=(key==="speed"?'<p class="eyebrow">تحدي السرعة · 15 ثانية</p>':"")+(key==="mixed"?'<p class="eyebrow">'+esc(item.category)+' · '+esc(item.difficulty)+'</p>':'<p class="eyebrow">'+esc(item.difficulty)+'</p>')+'<div class="question-card">'+esc(item.question)+'</div><div class="knowledge-options">'+item.options.map((v,i)=>'<button type="button" class="secondary-action bank-option" data-bank-answer="'+esc(v)+'" '+(submitted||(key==="speed"&&!s.deadlineAt)?'disabled':'')+'>'+String.fromCharCode(65+i)+' · '+esc(v)+'</button>').join("")+'</div>'+(submitted?'<p class="notice">تم تثبيت اختيارك. بانتظار الطرف الآخر…</p>':"")+(both?bankResultMarkup(s,"السؤال التالي"):"");}}else if(key==="thisorthat"||key==="compatibility"){const q=key==="thisorthat"?prompts.thisorthat[questionIndex(s,"thisorthat",prompts.thisorthat.length)]:prompts.compatibility[questionIndex(s,"compatibility",prompts.compatibility.length)];html+='<div class="question-card">'+(key==="thisorthat"?"اختر ما تفضله":"أي الخيارين أقرب إليك؟")+'</div>'+(submitted?'<p>تم تسجيل اختيارك، بانتظار الآخر.</p>':q.map(v=>'<button type="button" class="secondary-action choice" data-choice="'+esc(v)+'" style="margin:6px">'+esc(v)+'</button>').join(""))+(both?'<div class="question-card"><h3>نتيجة الاختيارات</h3><p>اختيار أيوب: '+esc(s.answers.ayoub)+'</p><p>اختيار فرحتي: '+esc(s.answers.farahati)+'</p><p>'+(s.answers.ayoub===s.answers.farahati?"اختياركما متطابق! حصل كل منكما على نقطة ♡":"اختلاف جميل في الذوق، لا نقاط لهذه الجولة.")+'</p></div><button type="button" class="primary" id="next">السؤال التالي</button>':"")}
+if(key==="riddles"){if(s.aiQuiz){html+='<p>السؤال '+(s.aiIndex+1)+' من 15 · '+esc(s.aiCategory||"ثقافة عامة")+' · مستوى '+esc(s.aiDifficulty||"متنوع")+'</p><div class="question-card">'+esc(s.aiQuestion||"يتم تحضير السؤال…")+'</div>'+(s.aiResults?'<div class="question-card"><b>الإجابة الصحيحة:</b> '+esc(s.aiResults.correctAnswer||"")+'</b><p>'+esc(s.aiResults.explanation||"")+'</p><p>أيوب: '+esc(s.aiResults.ayoub?.feedback||"")+' · '+Number(s.aiResults.ayoub?.points||0)+' نقطة</p><p>فرحتي: '+esc(s.aiResults.farahati?.feedback||"")+' · '+Number(s.aiResults.farahati?.points||0)+' نقطة</p></div>'+(role==="ayoub"?'<button type="button" class="primary" id="ai-next">السؤال التالي</button>':'<p class="notice">بانتظار أيوب للانتقال إلى السؤال التالي…</p>'):(s.aiSubmitted?.[role]?'<p class="notice">تم تسجيل إجابتك. بانتظار الطرف الآخر…</p>':(s.aiOptions?.length?'<div class="knowledge-options">'+s.aiOptions.map(v=>'<button type="button" class="secondary-action ai-option" data-ai-answer="'+esc(v)+'">'+esc(v)+'</button>').join("")+'</div>':'<input id="answer" class="text" maxlength="240" placeholder="اكتب إجابتك"><button type="button" class="primary" id="submit">إرسال الإجابة</button>')))}else{const list=quizBanks.riddles||[],item=list[questionIndex(s,"riddles",list.length||1)];if(!item){html+='<p class="notice">تعذر تحميل بنك الألغاز.</p>';}else{html+='<p class="eyebrow">'+esc(item.difficulty)+'</p><div class="question-card">'+esc(item.question)+'</div><div class="knowledge-options">'+item.options.map((v,i)=>'<button type="button" class="secondary-action bank-option" data-bank-answer="'+esc(v)+'" '+(submitted||(key==="speed"&&!s.deadlineAt)?'disabled':'')+'>'+String.fromCharCode(65+i)+' · '+esc(v)+'</button>').join("")+'</div>'+(submitted?'<p class="notice">تم تثبيت اختيارك. بانتظار الطرف الآخر…</p>':"")+(both?bankResultMarkup(s,"اللغز التالي"):"");}}}else if(["mixed","speed","geography"].includes(key)){const list=quizBanks[key]||[],item=list[questionIndex(s,key,list.length||1)];if(!item){html+='<p class="notice">تعذر تحميل بنك الأسئلة. حدّث الصفحة وحاول مجدداً.</p>';}else{html+=(key==="speed"?'<p class="eyebrow">تحدي السرعة · 15 ثانية</p>':"")+(key==="mixed"?'<p class="eyebrow">'+esc(item.category)+' · '+esc(item.difficulty)+'</p>':'<p class="eyebrow">'+esc(item.difficulty)+'</p>')+'<div class="question-card">'+esc(item.question)+'</div><div class="knowledge-options">'+item.options.map((v,i)=>'<button type="button" class="secondary-action bank-option" data-bank-answer="'+esc(v)+'" '+(submitted||(key==="speed"&&!s.deadlineAt)?'disabled':'')+'>'+String.fromCharCode(65+i)+' · '+esc(v)+'</button>').join("")+'</div>'+(submitted?'<p class="notice">تم تثبيت اختيارك. بانتظار الطرف الآخر…</p>':"")+(both?bankResultMarkup(s,"السؤال التالي"):"");}}else if(key==="thisorthat"||key==="compatibility"){const q=key==="thisorthat"?prompts.thisorthat[questionIndex(s,"thisorthat",prompts.thisorthat.length)]:prompts.compatibility[questionIndex(s,"compatibility",prompts.compatibility.length)];html+='<div class="question-card">'+(key==="thisorthat"?"اختر ما تفضله":"أي الخيارين أقرب إليك؟")+'</div>'+(submitted?'<p>تم تسجيل اختيارك، بانتظار الآخر.</p>':q.map(v=>'<button type="button" class="secondary-action choice" data-choice="'+esc(v)+'" style="margin:6px">'+esc(v)+'</button>').join(""))+(both?'<div class="question-card"><h3>نتيجة الاختيارات</h3><p>اختيار أيوب: '+esc(s.answers.ayoub)+'</p><p>اختيار فرحتي: '+esc(s.answers.farahati)+'</p><p>'+(s.answers.ayoub===s.answers.farahati?"اختياركما متطابق! حصل كل منكما على نقطة ♡":"اختلاف جميل في الذوق، لا نقاط لهذه الجولة.")+'</p></div><button type="button" class="primary" id="next">السؤال التالي</button>':"")}
 else if(key==="truth"){const choice=s.truthChoice?.[role];const q=(choice==="تحدي"?prompts.dare:prompts.truth)[(s.round-1)%5];html+=!choice?'<div class="question-card">اختَر بطاقتك لهذا الدور. يمكنك تخطي أي بطاقة لا تناسبك.</div><button type="button" class="secondary-action" data-truth-choice="صراحة">صراحة</button><button type="button" class="secondary-action" data-truth-choice="تحدي">تحدي</button>':'<div class="question-card"><b>'+choice+'</b><p>'+esc(q)+'</p></div>'+(submitted?'<p class="notice">تم إرسال ردك. بانتظار الطرف الآخر…</p>':'<textarea id="answer" class="text" rows="3" placeholder="اكتب إجابتك أو أكد إنجاز التحدي"></textarea><button type="button" class="primary" id="submit">إرسال الرد</button><button type="button" class="secondary-action" id="skip-truth">تخطي البطاقة</button>')+(both?'<div class="question-card"><h3>نتيجة الجولة</h3><p>اكتمل الدور بينكما ♡</p><p>الصراحة والتحديات المكتملة تمنح نقطة لكل لاعب. التخطي لا يمنح نقاطاً.</p><p>أيوب: '+(s.answers.ayoub==='[تم التخطي]'?'تم التخطي':'شارك')+' · فرحتي: '+(s.answers.farahati==='[تم التخطي]'?'تم التخطي':'شاركت')+'</p></div><button type="button" class="primary" id="next">البطاقة التالية</button>':"")}
 else if(key==="who"){
  const q=prompts.who[questionIndex(s,"who",prompts.who.length)],truth=s.truthAnswers||{},guesses=s.guesses||{},submitted=s.whoSubmitted||{},judgments=s.whoJudgments||{};

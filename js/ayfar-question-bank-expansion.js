@@ -24,5 +24,5 @@ const uniqueBank=bank.filter(q=>{
  seenQuestions.add(key);return true;
 });
 bank.splice(0,bank.length,...uniqueBank);
-window.AYFAR_QUESTION_BANK_STATS={base:557,added:accepted.length,total:bank.length,legacyDuplicatesExcluded:615-bank.length,categories:accepted.reduce((a,q)=>(a[q.category]=(a[q.category]||0)+1,a),{})};
+window.AYFAR_QUESTION_BANK_STATS={base:557,added:accepted.length,total:bank.length,duplicatesExcluded:(557+rows.length)-bank.length,categories:accepted.reduce((a,q)=>(a[q.category]=(a[q.category]||0)+1,a),{})};
 })();

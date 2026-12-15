@@ -6,9 +6,93 @@
   const dateKey=h=>localDateKey(h.frequency==="weekly"?weekStartDate():new Date());
   const days=[["الأحد",0],["الإثنين",1],["الثلاثاء",2],["الأربعاء",3],["الخميس",4],["الجمعة",5],["السبت",6]];
   const root=()=>$("#routine-plus-app"),label=r=>r==="ayoub"?"أيوب 🌙":"فرحتي 🌸",dayNames=a=>(a||[]).map(n=>days.find(d=>d[1]===n)?.[0]).join("، ");
+
+  // Draft protection: Realtime/poll refreshes re-render this panel; never
+  // erase what is being typed here. Only fields actually edited (value
+  // differs from the server-rendered default) are captured with focus/caret
+  // and restored after the rebuild. Submitted values are marked consumed so
+  // a successful send is not revived as a draft in the cleared form.
+  const consumedDrafts=new Map();
+  let pendingDrafts=null;
+  function draftKey(el){
+    if(el.id)return "#"+el.id;
+    if(el.name)return (el.type==="checkbox"||el.type==="radio")?el.name+"="+el.value:el.name;
+    return null;
+  }
+  function draftFields(container){
+    return container?[...container.querySelectorAll("input,textarea,select")].filter(el=>draftKey(el)&&!["file","hidden","button","submit","reset","image"].includes(el.type)):[];
+  }
+  function isDirtyDraft(el){
+    if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
+    if(el.tagName==="SELECT"){const d=[...el.options].find(o=>o.defaultSelected)||el.options[0];return el.value!==(d?d.value:"");}
+    return el.value!==el.defaultValue;
+  }
+  function captureDrafts(container){
+    const snap={values:new Map(),focusKey:null,selectionStart:null,selectionEnd:null,selectionDirection:null};
+    for(const el of draftFields(container)){
+      const key=draftKey(el);
+      if(consumedDrafts.has(key)){
+        const consumed=consumedDrafts.get(key);consumedDrafts.delete(key);
+        if(consumed.checked!==undefined?el.checked===consumed.checked:el.value===consumed.value)continue;
+      }
+      if(isDirtyDraft(el))snap.values.set(key,el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+    }
+    const active=document.activeElement;
+    if(active&&container&&container.contains(active)&&draftKey(active)){
+      snap.focusKey=draftKey(active);
+      try{snap.selectionStart=active.selectionStart;snap.selectionEnd=active.selectionEnd;snap.selectionDirection=active.selectionDirection;}catch(_){}
+    }
+    return snap;
+  }
+  function restoreDrafts(container,snap){
+    if(!container||!snap)return;
+    for(const el of draftFields(container)){
+      const key=draftKey(el),saved=snap.values.get(key);
+      if(saved){
+        if(saved.checked!==undefined){if(el.checked!==saved.checked)el.checked=saved.checked;}
+        else if(el.value!==saved.value)el.value=saved.value;
+      }
+      if(key===snap.focusKey){
+        el.focus({preventScroll:true});
+        if(snap.selectionStart!==null){try{el.setSelectionRange(snap.selectionStart,snap.selectionEnd,snap.selectionDirection||"none");}catch(_){}}
+      }
+    }
+  }
+  // Snapshot the exact values being sent, so typing that continues while
+  // the request is in flight is not mistaken for the submitted draft.
+  function submittedDraftValues(container){
+    const values=new Map();
+    for(const el of draftFields(container))values.set(draftKey(el),el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+    return values;
+  }
+  function markDraftsSubmitted(container){
+    const values=container instanceof Map?container:submittedDraftValues(container);
+    for(const [key,value] of values)consumedDrafts.set(key,value);
+  }
+  // The load-error placeholder wipes the panel; stash the draft so the next
+  // successful render can restore it.
+  function stashPendingDrafts(container){
+    const snap=captureDrafts(container);
+    if(snap.values.size||snap.focusKey||!pendingDrafts)pendingDrafts=snap;
+  }
+  function takePendingDrafts(snap){
+    const pending=pendingDrafts;pendingDrafts=null;
+    if(pending){
+      for(const [key,value] of pending.values)if(!snap.values.has(key))snap.values.set(key,value);
+      if(!snap.focusKey&&pending.focusKey){snap.focusKey=pending.focusKey;snap.selectionStart=pending.selectionStart;snap.selectionEnd=pending.selectionEnd;snap.selectionDirection=pending.selectionDirection;}
+    }
+    return snap;
+  }
   function render(){
     const el=root();if(!el)return;
+    const drafts=takePendingDrafts(captureDrafts(el));
     el.innerHTML='<div class="routine-plus"><div class="routine-plus-head"><div><small>خطوات صغيرة تصنع يوماً أجمل</small><h4>جدولنا وعاداتنا 🌿</h4></div><span>♡</span></div><div class="routine-plus-tabs"><button type="button" data-plus-tab="schedule" class="'+(tab==="schedule"?"active":"")+'">جدولي الأسبوعي</button><button type="button" data-plus-tab="habits" class="'+(tab==="habits"?"active":"")+'">عاداتنا اليومية</button></div>'+(tab==="schedule"?renderSchedule():renderHabits())+'</div>';
+    restoreDrafts(el,drafts);
+    // Fields from the other tab are absent in this render; keep their draft
+    // pending so switching back restores it instead of losing the typing.
+    const present=new Set(draftFields(el).map(draftKey));
+    const leftover={values:new Map([...drafts.values].filter(([key])=>!present.has(key))),focusKey:present.has(drafts.focusKey)?null:drafts.focusKey,selectionStart:drafts.selectionStart,selectionEnd:drafts.selectionEnd,selectionDirection:drafts.selectionDirection};
+    if(leftover.values.size||leftover.focusKey)pendingDrafts=leftover;
   }
   function renderSchedule(){
     const today=new Date().getDay(),items=schedules.filter(x=>(x.days||[]).includes(today)).sort((a,b)=>a.start_time.localeCompare(b.start_time));
@@ -41,7 +125,7 @@
         db.from("ayfar_habit_checkins").select("habit_id,check_date").in("check_date",[today,weekStart])
       ]);
       if(user?.id!==activeUserId||document.hidden)return;
-      if(s.error||h.error||c.error){const el=root();if(el)el.innerHTML='<div class="routine-plus-empty">تعذر تحميل الجدول والعادات: '+esc((s.error||h.error||c.error).message)+'</div>';return}
+      if(s.error||h.error||c.error){const el=root();if(el){stashPendingDrafts(el);el.innerHTML='<div class="routine-plus-empty">تعذر تحميل الجدول والعادات: '+esc((s.error||h.error||c.error).message)+'</div>';}return}
       schedules=s.data||[];habits=h.data||[];checks=c.data||[];render();
     })();
     loadPromise=task;
@@ -56,12 +140,12 @@
     if(f.get("end")&&f.get("end")<=f.get("start")){$("#routine-plus-feedback").textContent="وقت النهاية يجب أن يكون بعد البداية.";return}
     busy=true;render();
     const {error}=await db.from("ayfar_routine_schedule").insert({user_id:user.id,title:String(f.get("title")).trim(),category:f.get("category"),start_time:f.get("start"),end_time:f.get("end")||null,days:selected,visibility:f.get("visibility")});
-    busy=false;if(error){const el=$("#routine-plus-feedback");if(el)el.textContent="تعذر الحفظ: "+error.message;return}await load();
+    busy=false;if(error){const el=$("#routine-plus-feedback");if(el)el.textContent="تعذر الحفظ: "+error.message;return}markDraftsSubmitted(form);await load();
   }
   async function submitHabit(form){
     const f=new FormData(form);busy=true;render();
     const {error}=await db.from("ayfar_habits").insert({user_id:user.id,title:String(f.get("title")).trim(),icon:String(f.get("icon")||"🌱"),frequency:f.get("frequency"),visibility:f.get("visibility")});
-    busy=false;if(error){const el=$("#routine-plus-feedback");if(el)el.textContent="تعذر الحفظ: "+error.message;return}await load();
+    busy=false;if(error){const el=$("#routine-plus-feedback");if(el)el.textContent="تعذر الحفظ: "+error.message;return}markDraftsSubmitted(form);await load();
   }
   async function toggleHabit(id,done){
     const h=habits.find(x=>x.id===id);if(!h)return;

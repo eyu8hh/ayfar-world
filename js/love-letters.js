@@ -1,6 +1,65 @@
 (()=> {
 const $=s=>document.querySelector(s),client=()=>window.ayfarSupabase,esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const page=html=>{$("#home").classList.add("hidden");$("#page").classList.remove("hidden");$("#pagebody").innerHTML=html};
+
+// Draft protection: live refreshes re-render the stars panel; never erase
+// what Farahati is typing there. Only edited fields are captured with
+// focus/caret and restored after the rebuild; submitted values are marked
+// consumed so a successful star update is not revived as a draft.
+const consumedDrafts=new Map();
+function draftKey(el){
+ if(el.id)return "#"+el.id;
+ if(el.name)return (el.type==="checkbox"||el.type==="radio")?el.name+"="+el.value:el.name;
+ return null;
+}
+function draftFields(container){
+ return container?[...container.querySelectorAll("input,textarea,select")].filter(el=>draftKey(el)&&!["file","hidden","button","submit","reset","image"].includes(el.type)):[];
+}
+function isDirtyDraft(el){
+ if(el.type==="checkbox"||el.type==="radio")return el.checked!==el.defaultChecked;
+ if(el.tagName==="SELECT"){const d=[...el.options].find(o=>o.defaultSelected)||el.options[0];return el.value!==(d?d.value:"");}
+ return el.value!==el.defaultValue;
+}
+function captureDrafts(container){
+ const snap={values:new Map(),focusKey:null,selectionStart:null,selectionEnd:null,selectionDirection:null};
+ for(const el of draftFields(container)){
+  const key=draftKey(el);
+  if(consumedDrafts.has(key)){
+   const consumed=consumedDrafts.get(key);consumedDrafts.delete(key);
+   if(consumed.checked!==undefined?el.checked===consumed.checked:el.value===consumed.value)continue;
+  }
+  if(isDirtyDraft(el))snap.values.set(key,el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+ }
+ const active=document.activeElement;
+ if(active&&container&&container.contains(active)&&draftKey(active)){
+  snap.focusKey=draftKey(active);
+  try{snap.selectionStart=active.selectionStart;snap.selectionEnd=active.selectionEnd;snap.selectionDirection=active.selectionDirection;}catch(_){}
+ }
+ return snap;
+}
+function restoreDrafts(container,snap){
+ if(!container||!snap)return;
+ for(const el of draftFields(container)){
+  const key=draftKey(el),saved=snap.values.get(key);
+  if(saved){
+   if(saved.checked!==undefined){if(el.checked!==saved.checked)el.checked=saved.checked;}
+   else if(el.value!==saved.value)el.value=saved.value;
+  }
+  if(key===snap.focusKey){
+   el.focus({preventScroll:true});
+   if(snap.selectionStart!==null){try{el.setSelectionRange(snap.selectionStart,snap.selectionEnd,snap.selectionDirection||"none");}catch(_){}}
+  }
+ }
+}
+function submittedDraftValues(container){
+ const values=new Map();
+ for(const el of draftFields(container))values.set(draftKey(el),el.type==="checkbox"||el.type==="radio"?{checked:el.checked}:{value:el.value});
+ return values;
+}
+function markDraftsSubmitted(container){
+ const values=container instanceof Map?container:submittedDraftValues(container);
+ for(const [key,value] of values)consumedDrafts.set(key,value);
+}
+const page=html=>{const body=$("#pagebody"),drafts=captureDrafts(body);$("#home").classList.add("hidden");$("#page").classList.remove("hidden");body.innerHTML=html;restoreDrafts(body,drafts)};
 let activeLetter=null;
 function wrapHandwrittenLines(ctx,value,maxWidth){
  const lines=[];
@@ -129,12 +188,23 @@ async function saveDailyLetterImage(button){
  finally{button.disabled=false;button.textContent="احتفظي بالصورة";}
 }
 
+let dailyCheckBusy=false,lastShownLetterId=null;
 async function checkDailyLetter(){
+ if(dailyCheckBusy)return;
+ dailyCheckBusy=true;
+ try{await checkDailyLetterOnce();}finally{dailyCheckBusy=false;}
+}
+async function checkDailyLetterOnce(){
  if(!["farhati","farahati"].includes(window.WorldStore.get().active))return;
  const {data,error}=await client().rpc("get_daily_love_letter");
  if(error){console.error("Daily letter:",error.message);return}
  if(!data||!data.length)return;
  activeLetter=data[0];
+ // Already shown (and possibly dismissed) this session: only a new letter,
+ // with a new id, pops the envelope again. Server rules still decide when
+ // the next letter becomes available (one a day, after reading the previous).
+ if(activeLetter.letter_id===lastShownLetterId)return;
+ lastShownLetterId=activeLetter.letter_id;
  dailyLetterImageBlob=null;
  if(dailyLetterImageUrl){URL.revokeObjectURL(dailyLetterImageUrl);dailyLetterImageUrl=null;}
  showEnvelope();
@@ -224,14 +294,21 @@ function showEnvelope(){
  });
 }
 
+let starsRenderBusy=false,starsRenderQueued=false;
 async function renderStars(){
+ if(starsRenderBusy){starsRenderQueued=true;return;}
+ starsRenderBusy=true;
+ try{await renderStarsOnce();}
+ finally{starsRenderBusy=false;if(starsRenderQueued){starsRenderQueued=false;renderStars();}}
+}
+async function renderStarsOnce(){
  const {data:wallet,error}=await client().from("ayfar_star_wallet").select("balance").eq("id",1).single();
  if(error){page('<div class="panel"><h2>تعذر تحميل النجوم</h2><p>'+esc(error.message)+'</p></div>');return}
  const role=window.WorldStore.get().active;
  const {data:history}=await client().from("ayfar_star_history").select("delta,balance_after,reason,changed_at").order("changed_at",{ascending:false}).limit(30);
  page('<div class="panel star-panel"><div class="bigheart">⭐</div><small class="eyebrow">رصيد أيوب من النجوم</small><h2>نجوم أيوب عند فرحتي</h2><div class="star-total">'+Number(wallet.balance).toLocaleString("ar-MA")+' ⭐</div><p>'+(["farhati","farahati"].includes(role)?"هذا رصيد أيوب، وأنتِ وحدكِ من تستطيعين تغييره.":"هذا رصيدك عند فرحتي. يمكنك مشاهدته وسجل تغييره فقط.")+'</p>'+(["farhati","farahati"].includes(role)?'<form id="star-form"><label class="field">عدد النجوم (موجب للإضافة وسالب للخصم)</label><input id="star-delta" class="text" type="number" step="1" required placeholder="مثال: 5 أو -2"><label class="field" for="star-reason">سبب إضافة النجوم أو خصمها</label><input id="star-reason" class="text" maxlength="160" required placeholder="مثلاً: التزام بوعدنا اليوم"><button class="primary" type="submit">تحديث رصيد أيوب ⭐</button><p id="star-status" class="notice"></p></form>':'<p class="notice">صلاحية تعديل النجوم محفوظة لفرحتي وحدها.</p>')+'<h3>سجل النجوم</h3><div class="star-history">'+((history||[]).map(x=>'<div><b class="'+(x.delta>0?'plus':'minus')+'">'+(x.delta>0?'+':'')+x.delta+' ⭐</b><span>'+esc(x.reason||"تغيير في الرصيد")+'</span><small>'+"وقت الإضافة: "+new Date(x.changed_at).toLocaleString("ar-MA")+'</small></div>').join("")||'<p>لا توجد تغييرات بعد.</p>')+'</div><button type="button" class="secondary-action" id="star-back">العودة</button></div>');
  $("#star-back").onclick=()=>{location.reload()};
- const form=$("#star-form");if(form)form.onsubmit=async e=>{e.preventDefault();const delta=Number($("#star-delta").value),status=$("#star-status");if(!Number.isSafeInteger(delta)||!delta){status.textContent="أدخلي عدداً صحيحاً غير صفر.";return}const reason=$("#star-reason").value.trim();if(!reason){status.textContent="اكتبي سبب التغيير حتى يبقى محفوظاً في السجل.";$("#star-reason").focus();return}const {data,error}=await client().rpc("change_ayfar_stars",{p_delta:delta,p_reason:reason});if(error){status.textContent=error.message;return}status.textContent="تم تحديث الرصيد إلى "+Number(data).toLocaleString("ar-MA")+" نجمة.";setTimeout(renderStars,700)};
+ const form=$("#star-form");if(form)form.onsubmit=async e=>{e.preventDefault();const submitted=submittedDraftValues(form),delta=Number($("#star-delta").value),status=$("#star-status");if(!Number.isSafeInteger(delta)||!delta){status.textContent="أدخلي عدداً صحيحاً غير صفر.";return}const reason=$("#star-reason").value.trim();if(!reason){status.textContent="اكتبي سبب التغيير حتى يبقى محفوظاً في السجل.";$("#star-reason").focus();return}const {data,error}=await client().rpc("change_ayfar_stars",{p_delta:delta,p_reason:reason});if(error){status.textContent=error.message;return}status.textContent="تم تحديث الرصيد إلى "+Number(data).toLocaleString("ar-MA")+" نجمة.";markDraftsSubmitted(submitted);setTimeout(renderStars,700)};
 }
 function composeLetter(){
  page('<div class="panel"><div class="bigheart">💌</div><small class="eyebrow">رسالة إلى فرحتي</small><h2>اكتب رسالة جديدة</h2><p>ستصل الرسائل واحدة تلو الأخرى، رسالة واحدة في اليوم، بعد قراءة السابقة.</p><form id="letter-form"><label class="field">نص الرسالة</label><textarea id="letter-body" class="text" rows="8" maxlength="10000" required placeholder="اكتب لها ما تريد أن تقرأه..."></textarea><button class="primary" type="submit">أضفها إلى قائمة رسائلها ♡</button><p id="letter-status" class="notice"></p></form><button type="button" class="secondary-action" id="letter-back">العودة</button></div>');
@@ -249,5 +326,32 @@ document.addEventListener("DOMContentLoaded",()=>{
   compose.onclick=composeLetter;
  }
 });
-window.AYFAR_on_enter=(role)=>{const compose=$("#compose-love");if(compose)compose.style.display=role==="ayoub"?"block":"none";checkDailyLetter()};
+// Live updates for the star wallet/history and the daily letter. The
+// postgres_changes subscription works once those tables are in the
+// supabase_realtime publication; until then (and as a safety net for missed
+// events) returning to the tab/window re-checks both. Rules are unchanged:
+// Ayoub creates letters, Farahati opens them and alone controls the stars.
+let liveChannel=null,liveRefreshTimer=null;
+function refreshLive(){
+ if(document.hidden)return;
+ checkDailyLetter();
+ if(document.querySelector(".star-panel"))renderStars();
+}
+function scheduleLiveRefresh(){
+ if(liveRefreshTimer)clearTimeout(liveRefreshTimer);
+ liveRefreshTimer=setTimeout(()=>{liveRefreshTimer=null;refreshLive();},250);
+}
+function initLiveSync(){
+ if(liveChannel||!client()||typeof client().channel!=="function")return;
+ try{
+  liveChannel=client().channel("ayfar-love-letters-stars-live")
+   .on("postgres_changes",{event:"*",schema:"public",table:"ayfar_star_wallet"},()=>{if(document.querySelector(".star-panel"))scheduleLiveRefresh();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"ayfar_star_history"},()=>{if(document.querySelector(".star-panel"))scheduleLiveRefresh();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"love_letters"},()=>scheduleLiveRefresh())
+   .subscribe();
+ }catch(error){console.warn("AYFAR love letters realtime unavailable:",error);liveChannel=null;}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleLiveRefresh();});
+window.addEventListener("focus",scheduleLiveRefresh);
+window.AYFAR_on_enter=(role)=>{const compose=$("#compose-love");if(compose)compose.style.display=role==="ayoub"?"block":"none";initLiveSync();checkDailyLetter()};
 })();
